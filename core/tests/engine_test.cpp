@@ -123,6 +123,31 @@ int main()
         }
     }
 
+    // A range of the index column selects the rows a scan of the whole column selects, whether or not an edge is decoded.
+    for (size_t i = 0; i < corpus.size(); i++)
+    {
+        Corpus &c = corpus[i];
+        if (c.info.index_column < 0 || c.info.rows == 0)
+            continue;
+        const std::vector<int64_t> &index = whole[i].columns[static_cast<size_t>(c.info.index_column)];
+        int64_t first_value = 0, last_value = 0;
+        CHECK(ccf_file_index_range(c.file, &first_value, &last_value) == 1);
+        CHECK(first_value == index.front() && last_value == index.back());
+        std::vector<int64_t> keys = {index.front() - 1, index.front(), index.back(), index.back() + 1, index.back() + 100};
+        for (int trial = 0; trial < 40; trial++)
+            keys.push_back(index[random() % index.size()] + static_cast<int64_t>(random() % 3) - 1);
+        for (int64_t lo : keys)
+            for (int64_t hi : keys)
+            {
+                const int64_t before = std::lower_bound(index.begin(), index.end(), lo) - index.begin();
+                const int64_t until = std::lower_bound(index.begin(), index.end(), hi) - index.begin();
+                int64_t first = -1, rows = -1;
+                CHECK(ccf_range_rows(c.file, lo, hi, &first, &rows) == CCF_OK);
+                const int64_t want = std::max<int64_t>(0, until - before);
+                CHECK(rows == want && (want == 0 || first == before));
+            }
+    }
+
     // One batch over every file, with the files repeated, at once.
     {
         std::vector<Window> windows;

@@ -27,7 +27,7 @@ struct File
 // columns, the index column of the header against the declaration's.
 std::unique_ptr<File> open_file(const uint8_t *data, size_t size);
 
-// Rows [first, first + count) of the index column's range `start <= v < stop`. Decodes at most two chunks' index column.
+// Rows [first, first + count) of the index column's range `start <= v < stop`. Decodes the index column of a chunk only where an edge of the range falls inside it.
 struct RowRange
 {
     int64_t first = 0;

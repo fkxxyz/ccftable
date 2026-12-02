@@ -103,15 +103,26 @@ RowRange range_rows(const File &file, int64_t start, int64_t stop)
     const int32_t index = file.view.index_column;
     Scratch scratch;
     std::vector<int64_t> values;
-    decode_column(file, chunks.begin, index, values, scratch);
-    check_bounds(file, chunks.begin, values);
-    const int64_t first = chunk_start(file, chunks.begin) + (std::lower_bound(values.begin(), values.end(), start) - values.begin());
-    if (chunks.end - 1 != chunks.begin)
+    uint32_t decoded = UINT32_MAX;
+    // The first row of `chunk` whose index value is not below `key`: a chunk is decoded only when its bounds do not say.
+    auto lower_bound = [&](uint32_t chunk, int64_t key)
     {
-        decode_column(file, chunks.end - 1, index, values, scratch);
-        check_bounds(file, chunks.end - 1, values);
-    }
-    const int64_t end = chunk_start(file, chunks.end - 1) + (std::lower_bound(values.begin(), values.end(), stop) - values.begin());
+        if (decoded != chunk)
+        {
+            decode_column(file, chunk, index, values, scratch);
+            check_bounds(file, chunk, values);
+            decoded = chunk;
+        }
+        return chunk_start(file, chunk) + (std::lower_bound(values.begin(), values.end(), key) - values.begin());
+    };
+    // The chunk before the selected ones ends below `start` and the chunk after them begins at or above `stop`, so a range
+    // that covers the first selected chunk from its first value, or the last from its last, needs no decoding at its edge.
+    const Bounds &head = file.view.bounds[chunks.begin];
+    const Bounds &tail = file.view.bounds[chunks.end - 1];
+    const int64_t first = start <= head.first ? chunk_start(file, chunks.begin) : lower_bound(chunks.begin, start);
+    const int64_t end = stop > tail.last
+                            ? chunk_start(file, chunks.end - 1) + file.view.chunk_length(chunks.end - 1)
+                            : lower_bound(chunks.end - 1, stop);
     return {first, std::max<int64_t>(0, end - first)};
 }
 
