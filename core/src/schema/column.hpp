@@ -137,9 +137,6 @@ struct Feature
     int8_t lag = 0;
     uint16_t radix = 2;
     uint8_t divisor = 1;
-    // The name the file gave this feature's source, before it is resolved to `source`: a declaration names a column
-    // rather than numbering it, so a column can be inserted without renumbering anything. Only the parse fills it.
-    std::string source_ref;
 };
 
 struct Column
@@ -177,11 +174,6 @@ struct Column
     uint8_t mantissa = 1;
     uint8_t state_bits = 10;
     std::vector<Feature> features;
-    // As a feature's `source_ref`: the names the file gave the two columns this one steps from. Only the parse fills
-    // them; a Table built from a schema never holds one.
-    std::string anchor_ref;
-    std::string anchor_other_ref;
-    std::string book_ref;
 
     uint32_t contexts = 1;
     uint32_t shift_of[MAX_FEATURES] = {};
