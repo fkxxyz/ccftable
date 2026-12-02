@@ -44,7 +44,7 @@ if lib.ccf_abi_version() != 1:
     raise ImportError(f"libccf has ABI {lib.ccf_abi_version()}, this package needs 1")
 
 
-class CcfError(Exception):
+class CcfError(ValueError):
     """A refusal of the library; the subclass is the class of spec/format.md "Errors"."""
 
 
@@ -60,7 +60,7 @@ class DataError(CcfError):
     pass
 
 
-class ArgumentError(CcfError, ValueError):
+class ArgumentError(CcfError):
     pass
 
 

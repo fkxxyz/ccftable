@@ -114,7 +114,7 @@ python -m ccftable info | verify | export | pack
   integer or float64 type and the array's stride. Without `out` a column is a contiguous array of its own.
 - An `int` word reads as `float64` (stored over 10^grid) and `stored=True` reads the stored integers; `ordinal` and
   `instant` read as `int64`. A table written from integer arrays holds stored integers, from `float64` arrays values.
-- Errors: `CcfError` with `FormatError`, `SchemaError`, `DataError` (the classes of `spec/format.md`) and `ArgumentError`.
+- Errors: `CcfError` (a `ValueError`) with `FormatError`, `SchemaError`, `DataError` (the classes of `spec/format.md`) and `ArgumentError`.
 - Reads release the GIL. `workers=None` means the number of cores, at most 8.
 - A preset's output never changes within a major version; a new variant is a new function. `trades` is 8% smaller than
   plain byte planes on a day of real ticks.

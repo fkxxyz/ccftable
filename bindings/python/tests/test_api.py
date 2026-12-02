@@ -58,6 +58,7 @@ def test_read_into_a_structured_array_and_many_files():
 
 
 def test_errors_have_the_spec_classes():
+    assert issubclass(ccftable.CcfError, ValueError)
     with pytest.raises(ccftable.FormatError):
         ccftable.File(b"not a ccf file at all" * 10)
     one = {"a": np.zeros(2, "i8")}
