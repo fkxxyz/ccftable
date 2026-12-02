@@ -66,10 +66,35 @@ class File:
     def __repr__(self) -> str:
         return f"<ccftable.File {self.rows} rows, {len(self.names)} columns, {self.nbytes} bytes>"
 
+    def __enter__(self) -> "File":
+        return self
+
+    def __exit__(self, *exception) -> None:
+        self.close()
+
+    def close(self) -> None:
+        """Releases the file now: its handle and, for a file opened by path, its mapping (a mapped file cannot be replaced
+        on Windows). What was read stays valid; using the file afterwards raises `ValueError`. Closing twice is fine."""
+        handle, self._handle = self._handle, None
+        if handle is not None:
+            ffi.release(handle)
+        self._view = None
+        close = getattr(self._source, "close", None)
+        if close is not None:
+            try:
+                close()
+            except BufferError:  # a caller's own view of the bytes is alive: the mapping goes with the last of them
+                pass
+
+    def _live(self):
+        if self._handle is None:
+            raise ValueError("the file is closed")
+        return self._handle
+
     def range_rows(self, start: int, stop: int) -> tuple[int, int]:
         """The rows `(first, stop)` whose index values are in [start, stop), in the index column's own unit."""
         first, rows = ffi.new("int64_t *"), ffi.new("int64_t *")
-        check(lib.ccf_range_rows(self._handle, start, stop, first, rows))
+        check(lib.ccf_range_rows(self._live(), start, stop, first, rows))
         return first[0], first[0] + rows[0]
 
     def read(self, columns: Sequence[str] | None = None, start: int = 0, stop: int | None = None, *,
@@ -84,7 +109,7 @@ class File:
 
     def verify(self, workers: int | None = None) -> None:
         """Decodes every frame and checks every chunk; raises a `CcfError` on the first problem."""
-        check(lib.ccf_verify(self._handle, workers or 0))
+        check(lib.ccf_verify(self._live(), workers or 0))
 
 
 class Request:
@@ -133,7 +158,7 @@ def read_many(requests: Iterable[Request | File], workers: int | None = None) ->
             sinks[0].stride, sinks[0].slots, sinks[0].slot_count = max(out.strides[0], 1), slots, len(wanted)
             keep += [sinks, slots, out]
             results.append(out)
-        item.file, item.first_row, item.rows, item.sinks, item.sink_count = file._handle, start, rows, sinks, len(sinks)
+        item.file, item.first_row, item.rows, item.sinks, item.sink_count = file._live(), start, rows, sinks, len(sinks)
     check(lib.ccf_read(items, len(requests), workers or 0))
     return results
 

@@ -157,3 +157,15 @@ def test_infer_takes_a_structured_array_and_names_an_index():
         ccftable.infer(table, index="nope")
     with pytest.raises(TypeError):
         ccftable.infer({"s": np.array(["a", "b"])})
+
+
+def test_a_closed_file_is_released_and_refuses_reads(tmp_path):
+    path = tmp_path / "t.ccf"
+    ccftable.write(path, ccftable.infer({"a": np.arange(10)}), {"a": np.arange(10)})
+    with ccftable.open(path) as f:
+        got = f.read()
+    assert list(got["a"]) == list(range(10))              # what was read outlives the file
+    with pytest.raises(ValueError, match="closed"):
+        f.read()
+    f.close()                                             # twice is fine
+    assert f._source.closed
