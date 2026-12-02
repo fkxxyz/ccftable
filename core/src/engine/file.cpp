@@ -141,13 +141,14 @@ void read_items(const std::vector<ReadItem> &items, int32_t workers)
             refuse(Kind::Argument, "rows " + std::to_string(item.first_row) + " + " + std::to_string(item.rows) +
                                        " are outside the file's " + std::to_string(total));
         std::vector<uint8_t> wanted(size_t(file.column_count()), 0);
-        for (const Slot &slot : item.slots)
-        {
-            if (slot.column < 0 || slot.column >= file.column_count())
-                refuse(Kind::Argument, "a slot names column " + std::to_string(slot.column) + " of " +
-                                           std::to_string(file.column_count()));
-            wanted[size_t(slot.column)] = 1;
-        }
+        for (const SinkSpec &sink : item.sinks)
+            for (const Slot &slot : sink.slots)
+            {
+                if (slot.column < 0 || slot.column >= file.column_count())
+                    refuse(Kind::Argument, "a slot names column " + std::to_string(slot.column) + " of " +
+                                               std::to_string(file.column_count()));
+                wanted[size_t(slot.column)] = 1;
+            }
         needs[i] = file.codec.closure(wanted);
         if (item.rows == 0)
             continue;
@@ -159,6 +160,7 @@ void read_items(const std::vector<ReadItem> &items, int32_t workers)
     const int32_t pool = worker_count(workers, int64_t(tasks.size()));
     std::vector<Scratch> scratch(static_cast<size_t>(pool));
     std::vector<std::vector<FrameRef>> frames(static_cast<size_t>(pool));
+    std::vector<std::vector<Sink>> sink_lists(static_cast<size_t>(pool));
     parallel_for(int64_t(tasks.size()), pool, [&](int64_t t, int32_t worker) {
         const Task &task = tasks[size_t(t)];
         const ReadItem &item = items[task.item];
@@ -168,15 +170,18 @@ void read_items(const std::vector<ReadItem> &items, int32_t workers)
         const int64_t from = std::max(begin, item.first_row);
         const int64_t to = std::min(begin + length, item.first_row + item.rows);
         frames_of(file, task.chunk, needs[task.item], frames[size_t(worker)]);
-        const Sink sink{item.base + (from - item.first_row) * item.stride, item.stride, item.slots.data(),
-                        int32_t(item.slots.size())};
+        std::vector<Sink> &sinks = sink_lists[size_t(worker)];
+        sinks.clear();
+        for (const SinkSpec &spec : item.sinks)
+            sinks.push_back(Sink{spec.base + (from - item.first_row) * spec.stride, spec.stride, spec.slots.data(),
+                                 int32_t(spec.slots.size())});
         ChunkJob job;
         job.rows = int32_t(length);
         job.skip = int32_t(from - begin);
         job.take = int32_t(to - from);
         job.frames = frames[size_t(worker)].data();
-        job.sinks = &sink;
-        job.sink_count = 1;
+        job.sinks = sinks.data();
+        job.sink_count = int32_t(sinks.size());
         decode_chunk(file.codec, job, scratch[size_t(worker)]);
     });
 }

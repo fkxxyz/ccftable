@@ -1,1 +1,1 @@
-zstd 1.5.7 (https://github.com/facebook/zstd/releases/tag/v1.5.7), BSD-3-Clause; the lib/ subset the library links: common, compress, decompress.
+zstd 1.6.0 (https://github.com/facebook/zstd/releases/tag/v1.6.0), BSD-3-Clause; the lib/ subset the library links: common, compress, decompress.

@@ -57,27 +57,48 @@ class File:
         check(lib.ccf_range_rows(self._handle, start, stop, first, rows))
         return first[0], rows[0]
 
-    def read(self, columns=None, first_row: int = 0, rows: int | None = None, stored: bool = False,
-             workers: int = 0) -> dict[str, np.ndarray]:
-        """Rows [first_row, first_row + rows) of the named columns: the values, or the stored integers."""
+    def read(self, columns=None, first_row: int = 0, rows: int | None = None, stored: bool = False, workers: int = 0,
+             out: np.ndarray | None = None) -> dict[str, np.ndarray] | np.ndarray:
+        """Rows [first_row, first_row + rows) of the named columns: the values, or the stored integers.
+
+        Without `out` the result is a dict with one contiguous array a column. With `out`, a structured array with a field
+        per wanted column (any field order, any layout), it is filled in place and returned."""
         wanted = self.names if columns is None else list(columns)
-        rows = self.rows - first_row if rows is None else rows
         by_name = {c["name"]: i for i, c in enumerate(self.columns)}
-        dtype = np.dtype([(n, self.columns[by_name[n]]["stored" if stored else "value"]) for n in wanted], align=False)
-        out = np.zeros(rows, dtype=dtype)
-        slots = ffi.new("ccf_slot[]", len(wanted))
-        for k, name in enumerate(wanted):
-            field = dtype.fields[name]
-            slots[k].column = by_name[name]
-            slots[k].type = _CTYPE[field[0]]
-            slots[k].offset = field[1]
-            slots[k].multiplier = 1
+        unknown = [n for n in wanted if n not in by_name]
+        if unknown:
+            raise KeyError(f"no column {unknown[0]!r}")
+        rows = (len(out) if out is not None else self.rows - first_row) if rows is None else rows
+        keep = []
+
+        def slot_of(name: str, dtype: np.dtype, offset: int, slot) -> None:
+            slot.column, slot.type, slot.offset, slot.multiplier = by_name[name], _CTYPE[np.dtype(dtype)], offset, 1
+
+        if out is None:
+            arrays = {n: np.empty(rows, self.columns[by_name[n]]["stored" if stored else "value"]) for n in wanted}
+            sinks, keep = ffi.new("ccf_sink[]", len(wanted)), [arrays]
+            for k, name in enumerate(wanted):
+                slots = ffi.new("ccf_slot[]", 1)
+                slot_of(name, arrays[name].dtype, 0, slots[0])
+                keep.append(slots)
+                sinks[k].base = ffi.cast("uint8_t *", ffi.from_buffer(arrays[name])) if rows else ffi.NULL
+                sinks[k].stride, sinks[k].slots, sinks[k].slot_count = arrays[name].itemsize, slots, 1
+            result = arrays
+        else:
+            if out.dtype.names is None or len(out) < rows:
+                raise ValueError("out must be a structured array of at least `rows` rows")
+            sinks, slots = ffi.new("ccf_sink[]", 1), ffi.new("ccf_slot[]", len(wanted))
+            for k, name in enumerate(wanted):
+                field_dtype, offset = out.dtype.fields[name][:2]
+                slot_of(name, field_dtype, offset, slots[k])
+            keep.append(slots)
+            sinks[0].base = ffi.cast("uint8_t *", ffi.from_buffer(out)) if rows else ffi.NULL
+            sinks[0].stride, sinks[0].slots, sinks[0].slot_count = out.strides[0], slots, len(wanted)
+            result = out
         item = ffi.new("ccf_read_item *")
-        item.file, item.first_row, item.rows = self._handle, first_row, rows
-        item.base = ffi.cast("uint8_t *", ffi.from_buffer(out)) if rows else ffi.NULL
-        item.stride, item.slots, item.slot_count = dtype.itemsize, slots, len(wanted)
+        item.file, item.first_row, item.rows, item.sinks, item.sink_count = self._handle, first_row, rows, sinks, len(sinks)
         check(lib.ccf_read(item, 1, workers))
-        return {n: out[n] for n in wanted}
+        return result
 
     def verify(self, workers: int = 0) -> None:
         check(lib.ccf_verify(self._handle, workers))

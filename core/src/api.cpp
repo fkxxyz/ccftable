@@ -222,23 +222,30 @@ CCF_EXPORT int32_t ccf_read(const ccf_read_item *items, int32_t count, int32_t w
         {
             const ccf_read_item &in = items[i];
             ccf::ReadItem &item = list[size_t(i)];
-            if (in.file == nullptr || in.slot_count < 0 || (in.slot_count > 0 && in.slots == nullptr) ||
-                (in.rows > 0 && in.base == nullptr))
+            if (in.file == nullptr || in.sink_count < 0 || (in.sink_count > 0 && in.sinks == nullptr))
                 bad_call("read item " + std::to_string(i) + " is incomplete");
             item.file = in.file->file.get();
             item.first_row = in.first_row;
             item.rows = in.rows;
-            item.base = in.base;
-            item.stride = in.stride;
-            for (int32_t s = 0; s < in.slot_count; s++)
+            for (int32_t k = 0; k < in.sink_count; k++)
             {
-                const ccf_slot &slot = in.slots[s];
-                if (slot.offset < 0)
-                    bad_call("a destination slot has a negative offset");
-                const int32_t type = slot_type(slot.type);
-                if (type != ccf::SLOT_I64 && slot.multiplier != 1)
-                    bad_call("only a CCF_I64 destination takes a multiplier");
-                item.slots.push_back(ccf::Slot{slot.column, type, slot.offset, slot.multiplier});
+                const ccf_sink &sink = in.sinks[k];
+                if (sink.slot_count < 0 || (sink.slot_count > 0 && sink.slots == nullptr) || (in.rows > 0 && sink.base == nullptr))
+                    bad_call("a sink of read item " + std::to_string(i) + " is incomplete");
+                ccf::SinkSpec spec;
+                spec.base = sink.base;
+                spec.stride = sink.stride;
+                for (int32_t s = 0; s < sink.slot_count; s++)
+                {
+                    const ccf_slot &slot = sink.slots[s];
+                    if (slot.offset < 0)
+                        bad_call("a destination slot has a negative offset");
+                    const int32_t type = slot_type(slot.type);
+                    if (type != ccf::SLOT_I64 && slot.multiplier != 1)
+                        bad_call("only a CCF_I64 destination takes a multiplier");
+                    spec.slots.push_back(ccf::Slot{slot.column, type, slot.offset, slot.multiplier});
+                }
+                item.sinks.push_back(std::move(spec));
             }
         }
         ccf::read_items(list, workers);

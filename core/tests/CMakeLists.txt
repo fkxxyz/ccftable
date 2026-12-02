@@ -16,5 +16,6 @@ function(ccf_test name)
   add_test(NAME ${name} COMMAND ${name} WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}/..)
 endfunction()
 
+ccf_test(codec_test codec container schema)
 ccf_test(container_test container)
 ccf_test(schema_test schema)

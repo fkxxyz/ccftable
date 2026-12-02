@@ -17,7 +17,7 @@ namespace ccf
 
 inline int32_t worker_count(int32_t requested, int64_t tasks)
 {
-    int32_t workers = requested > 0 ? requested : int32_t(std::max(1u, std::thread::hardware_concurrency()));
+    int32_t workers = requested > 0 ? requested : int32_t(std::clamp(std::thread::hardware_concurrency(), 1u, 8u));
     return int32_t(std::max<int64_t>(1, std::min<int64_t>(workers, tasks)));
 }
 

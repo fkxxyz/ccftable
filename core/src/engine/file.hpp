@@ -36,14 +36,18 @@ struct RowRange
 RowRange range_rows(const File &file, int64_t start, int64_t stop);
 
 // One destination for rows [first_row, first_row + rows) of a file.
+struct SinkSpec
+{
+    uint8_t *base = nullptr;
+    int64_t stride = 0;
+    std::vector<Slot> slots;
+};
 struct ReadItem
 {
     const File *file = nullptr;
     int64_t first_row = 0;
     int64_t rows = 0;
-    uint8_t *base = nullptr;
-    int64_t stride = 0;
-    std::vector<Slot> slots;
+    std::vector<SinkSpec> sinks;
 };
 void read_items(const std::vector<ReadItem> &items, int32_t workers);
 

@@ -69,14 +69,23 @@ typedef struct ccf_slot {
     int64_t multiplier;
 } ccf_slot;
 
+/* A destination: row `r` of the item (its first row is the item's first_row) goes to `base + r * stride`, and each slot
+ * puts one column at its offset inside that row. A flat array is a sink with one slot and a stride of its item size; a
+ * structured array is one sink with a slot a field. A column has at most one slot in an item. */
+typedef struct ccf_sink {
+    uint8_t *base;
+    int64_t stride;
+    const ccf_slot *slots;
+    int32_t slot_count;
+    int32_t reserved;
+} ccf_sink;
+
 typedef struct ccf_read_item {
     ccf_file *file;
     int64_t first_row; /* the rows [first_row, first_row + rows) of the file */
     int64_t rows;
-    uint8_t *base;
-    int64_t stride;    /* bytes from one row to the next */
-    const ccf_slot *slots;
-    int32_t slot_count;
+    const ccf_sink *sinks;
+    int32_t sink_count;
     int32_t reserved;
 } ccf_read_item;
 
@@ -116,7 +125,7 @@ int32_t ccf_file_metadata(const ccf_file *file, int32_t index, ccf_entry *out); 
 /* The first row and the number of rows whose index value v satisfies start <= v < stop. */
 int32_t ccf_range_rows(ccf_file *file, int64_t start, int64_t stop, int64_t *first_row, int64_t *rows);
 
-/* Decodes a batch: one pool of `workers` threads (0: the number of cores) decodes the chunks of every item. */
+/* Decodes a batch: one pool of `workers` threads (0: the number of cores, at most 8) decodes the chunks of every item. */
 int32_t ccf_read(const ccf_read_item *items, int32_t count, int32_t workers);
 
 /* Decodes every frame of the file and checks it; 0 when the file is sound. */
