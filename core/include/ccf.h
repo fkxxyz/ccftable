@@ -1,0 +1,136 @@
+/* libccf: the C ABI of the CCF stored-table format (spec/ in this repository).
+ *
+ * A C subset that cffi can parse: no macros in declarations, no inline code. Every function returns a status; 0 or a
+ * positive count is success, a negative number is a refusal and ccf_last_error() describes it. The message belongs to
+ * the calling thread and is valid until its next call into the library.
+ *
+ * A file is opened from bytes the caller keeps alive (a mapping) until ccf_close; the library never copies the payload.
+ * Handles are immutable after ccf_open, and any number of threads may use one concurrently.
+ * A schema is JSON text (docs/design.md "Schema form"); the library has no other schema structure.
+ */
+#ifndef CCF_H
+#define CCF_H
+
+#include <stdint.h>
+
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+/* Statuses: the error classes of spec/format.md "Errors", plus a wrong call. */
+enum {
+    CCF_OK = 0,
+    CCF_FORMAT = -1,   /* the bytes are not a readable file */
+    CCF_SCHEMA = -2,   /* a declaration that breaks a rule, or JSON that is not a schema */
+    CCF_DATA = -3,     /* values a writer cannot store exactly */
+    CCF_ARGUMENT = -4, /* the caller's call is wrong: a null pointer, an unknown column, a destination too small */
+    CCF_INTERNAL = -5  /* a failure of the library itself: an allocation, an unexpected exception */
+};
+
+/* Types of an array the caller hands over or receives. */
+enum {
+    CCF_I8 = 1, CCF_U8 = 2, CCF_I16 = 3, CCF_U16 = 4, CCF_I32 = 5, CCF_U32 = 6, CCF_I64 = 7, CCF_U64 = 8,
+    CCF_F64 = 9
+};
+
+/* What a destination slot receives of a column. */
+enum {
+    CCF_STORED = 1, /* the stored integer, converted to `type` (an integer type); refused if it does not fit */
+    CCF_VALUE = 2   /* the value the word states: int -> F64 (stored / 10^grid), bits -> F64, instant and ordinal -> I64 */
+};
+
+typedef struct ccf_file ccf_file;
+
+typedef struct ccf_info {
+    int64_t rows;
+    int32_t chunk_rows;
+    int32_t chunks;
+    int32_t columns;
+    int32_t index_column; /* -1 when the file has no index column */
+    int32_t version;      /* the format version of the file */
+    int32_t reserved;
+    int64_t file_bytes;
+} ccf_info;
+
+typedef struct ccf_column_info {
+    const char *name;     /* valid until ccf_close */
+    int32_t word;         /* 1 int, 2 bits, 3 instant, 4 ordinal */
+    int32_t stored_type;  /* CCF_I8 .. CCF_I64, the smallest type the word names */
+    int32_t value_type;   /* CCF_F64 or CCF_I64 */
+    int32_t grid;         /* the decimal places of an int column, 255 when each chunk states its own */
+    int32_t unit;         /* an instant's unit: 1 s, 2 ms, 3 us, 4 ns; 0 for the other words */
+    int32_t reserved;
+} ccf_column_info;
+
+/* One destination: where a column's rows go, and as what. The row `r` of the column is written at
+ * `base + r * stride + offset`. `multiplier` multiplies a stored integer or an i64 value before it is written (an
+ * instant counted in milliseconds becoming microseconds); 1 for none. */
+typedef struct ccf_slot {
+    int32_t column;
+    int32_t offset;
+    int32_t type;       /* CCF_I8 .. CCF_F64 */
+    int32_t as;         /* CCF_STORED or CCF_VALUE */
+    int64_t multiplier;
+} ccf_slot;
+
+typedef struct ccf_read_item {
+    ccf_file *file;
+    int64_t first_row; /* the rows [first_row, first_row + rows) of the file */
+    int64_t rows;
+    uint8_t *base;
+    int64_t stride;    /* bytes from one row to the next */
+    const ccf_slot *slots;
+    int32_t slot_count;
+    int32_t reserved;
+} ccf_read_item;
+
+typedef struct ccf_input {
+    const char *name;   /* the schema's column of this name */
+    const void *data;
+    int64_t stride;     /* bytes from one row to the next */
+    int32_t type;       /* CCF_I8 .. CCF_F64 */
+    int32_t reserved;
+} ccf_input;
+
+typedef struct ccf_entry {
+    const char *key;
+    const uint8_t *value;
+    int64_t length;
+} ccf_entry;
+
+int32_t ccf_abi_version(void);
+const char *ccf_last_error(void);
+
+/* Text out of the library goes to the caller's buffer and returns the length it needs (excluding the terminator); a
+ * buffer that is too small gets a truncated, terminated text, so call again with the returned size + 1. */
+int64_t ccf_vocabulary(char *out, int64_t capacity);
+int64_t ccf_schema_normalize(const char *json, int64_t length, char *out, int64_t capacity);
+
+int32_t ccf_open(const uint8_t *data, int64_t size, ccf_file **out);
+void ccf_close(ccf_file *file);
+int32_t ccf_file_info(const ccf_file *file, ccf_info *out);
+int32_t ccf_file_column(const ccf_file *file, int32_t index, ccf_column_info *out);
+int64_t ccf_file_schema(const ccf_file *file, char *out, int64_t capacity);
+int32_t ccf_file_metadata_count(const ccf_file *file);
+int32_t ccf_file_metadata(const ccf_file *file, int32_t index, ccf_entry *out); /* valid until ccf_close */
+
+/* The first row and the number of rows whose index value v satisfies start <= v < stop. */
+int32_t ccf_range_rows(ccf_file *file, int64_t start, int64_t stop, int64_t *first_row, int64_t *rows, int32_t workers);
+
+/* Decodes a batch: one pool of `workers` threads (0: the number of cores) decodes the chunks of every item. */
+int32_t ccf_read(const ccf_read_item *items, int32_t count, int32_t workers);
+
+/* Decodes every frame of the file and checks it; 0 when the file is sound. */
+int32_t ccf_verify(ccf_file *file, int32_t workers);
+
+/* Writes a whole table in one call, reads the result back and compares it with the input before returning it. The
+ * bytes are allocated by the library: free them with ccf_free. */
+int32_t ccf_encode(const char *schema_json, int64_t schema_length, const ccf_input *inputs, int32_t input_count,
+                   int64_t rows, int32_t chunk_rows, const ccf_entry *metadata, int32_t metadata_count,
+                   int32_t workers, uint8_t **out, int64_t *out_size);
+void ccf_free(void *pointer);
+
+#ifdef __cplusplus
+}
+#endif
+#endif

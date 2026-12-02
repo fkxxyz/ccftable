@@ -195,6 +195,6 @@ A reader reports a refusal in one of three classes. The message names the cause:
 
 | Class | Refusals |
 | --- | --- |
-| `format` | the bytes are not a readable file: magic, version, `required`, reserved fields, lengths, offsets, checksums, limits, frames that disagree with their column; and a declaration the grammar or a word's parameter table refuses: not canonical, bytes left over or missing, an unknown word, an unknown or mistyped parameter, a parameter out of range, more than 8 features, an `index_column` that is neither 255 nor below the column count |
-| `schema` | a well-formed declaration that breaks a [combination rule](declaration.md#combination-rules), or disagrees with the header (its column count, `chunk_rows` against `group`) |
+| `format` | the bytes are not a readable file: magic, version, `required`, reserved fields, lengths, offsets, checksums, limits, frames that disagree with their column; and a declaration the grammar or a word's parameter table refuses: not canonical, bytes left over or missing, an unknown word, an unknown or mistyped parameter, a parameter out of range, more than 8 features, an `index_column` that is neither 255 nor below the column count; a declaration whose column count differs from the header's |
+| `schema` | a well-formed declaration that breaks a [combination rule](declaration.md#combination-rules), or disagrees with the header in `chunk_rows` against `group` |
 | `data` | a writer cannot store the values it was given |
