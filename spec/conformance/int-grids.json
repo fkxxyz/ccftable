@@ -1,0 +1,145 @@
+{
+ "note": "fixed grids 0, 2, 8, 12 and per-chunk grids that differ between chunks",
+ "rows": 500,
+ "chunk_rows": 250,
+ "chunks": 2,
+ "index_column": "t",
+ "coders": [
+  "planes"
+ ],
+ "columns": [
+  {
+   "name": "t",
+   "word": "instant",
+   "stored_sha256": "de27b4cd9967fa4ef13f3815ece1a250dc4a26cf73875a3107c9efddba592ed9",
+   "value_type": "i8",
+   "value_sha256": "de27b4cd9967fa4ef13f3815ece1a250dc4a26cf73875a3107c9efddba592ed9",
+   "first": [
+    1600000000000,
+    1600000001000,
+    1600000002000,
+    1600000003000
+   ],
+   "last": [
+    1600000496000,
+    1600000497000,
+    1600000498000,
+    1600000499000
+   ]
+  },
+  {
+   "name": "g0",
+   "word": "int",
+   "stored_sha256": "eb58d09bdcf03b6adc5cba387d351d28c26a026f9eeff3fc766b78657dab72c3",
+   "value_type": "f8",
+   "value_sha256": "c40cea69076ded94a2ed8cb77547c3f0841e2f89308496477b8a0cbe5fb0e44c",
+   "first": [
+    701248451,
+    273923374,
+    22272959,
+    -460426573
+   ],
+   "last": [
+    -649070277,
+    -999398620,
+    488761452,
+    -407399286
+   ]
+  },
+  {
+   "name": "g2",
+   "word": "int",
+   "stored_sha256": "b80da45f6c96ee3364995647523b9fc5ec4cf8411fe6b9c443a5c19432986bbb",
+   "value_type": "f8",
+   "value_sha256": "e88f8d588188740265e9f81c74ee23d2ed209fac33ee766d56d07f31c7c97e10",
+   "first": [
+    675150961,
+    -476775732,
+    -781389071,
+    -403017714
+   ],
+   "last": [
+    -887046876,
+    926796597,
+    511171273,
+    234657946
+   ]
+  },
+  {
+   "name": "g8",
+   "word": "int",
+   "stored_sha256": "8322ced49d9a9a1a054c158d9b148de1d0c83455bb4f93f54157a90576735166",
+   "value_type": "f8",
+   "value_sha256": "56d447983e5fbd7aaca89d34bdcad36ca239d7a320c89ae94d90b8cef6cd5456",
+   "first": [
+    439098829,
+    -346055448,
+    -530988280,
+    974553686
+   ],
+   "last": [
+    673231335,
+    841336551,
+    -386956555,
+    -973788024
+   ]
+  },
+  {
+   "name": "g12",
+   "word": "int",
+   "stored_sha256": "82a9f159ba5e37702ec5bd4678c42803221a6a83d61a2e5c985b7239edc6bb99",
+   "value_type": "f8",
+   "value_sha256": "db32025193ea3d01056c24af156ceb6de218667e3fcdd42969836c1ad7f1f238",
+   "first": [
+    225397016,
+    -498351085,
+    945971328,
+    893505885
+   ],
+   "last": [
+    369360067,
+    669420384,
+    746422548,
+    365450097
+   ]
+  },
+  {
+   "name": "block_a",
+   "word": "int",
+   "stored_sha256": "6a67601ddb0397c46dee64e806eac4176c2b83db75c72b51c237930748bf379b",
+   "value_type": "f8",
+   "value_sha256": "5aad629c5f18ca33b6ef8b92449e996aec22e76412210d6020c78b69fff4165c",
+   "first": [
+    1,
+    300,
+    26,
+    -865
+   ],
+   "last": [
+    -63051,
+    -64127,
+    -63087,
+    -64164
+   ]
+  },
+  {
+   "name": "block_b",
+   "word": "int",
+   "stored_sha256": "ddddcf2d7760fcba049927bbcf48f021c407b366c04b7b13ed1eade8c282286c",
+   "value_type": "f8",
+   "value_sha256": "22180c3b90efda0b6cfafdd7ace9f88cfe3fbdf5be2320335f91232579ce3ace",
+   "first": [
+    719,
+    326,
+    234,
+    987
+   ],
+   "last": [
+    617,
+    756,
+    607,
+    870
+   ]
+  }
+ ]
+}

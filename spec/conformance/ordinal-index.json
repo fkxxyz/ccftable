@@ -1,0 +1,50 @@
+{
+ "note": "an ordinal index column with repeated values",
+ "rows": 300,
+ "chunk_rows": 100,
+ "chunks": 3,
+ "index_column": "k",
+ "coders": [
+  "planes"
+ ],
+ "columns": [
+  {
+   "name": "k",
+   "word": "ordinal",
+   "stored_sha256": "66480d3c7bec6c96d84252178783a8fb6debefa5a3a1984a5c9780cdb25bb299",
+   "value_type": "i8",
+   "value_sha256": "66480d3c7bec6c96d84252178783a8fb6debefa5a3a1984a5c9780cdb25bb299",
+   "first": [
+    0,
+    0,
+    1,
+    2
+   ],
+   "last": [
+    88,
+    88,
+    89,
+    89
+   ]
+  },
+  {
+   "name": "v",
+   "word": "int",
+   "stored_sha256": "0d3f598a35f766f7c00327309157b2e835da57f315c81c9a40d31c7be8781665",
+   "value_type": "f8",
+   "value_sha256": "b73f54c1740225c5eeca18a6a5dffaa2471826a02ddf0881f1552fa99d4c7343",
+   "first": [
+    -2,
+    1,
+    0,
+    1
+   ],
+   "last": [
+    36,
+    35,
+    35,
+    33
+   ]
+  }
+ ]
+}

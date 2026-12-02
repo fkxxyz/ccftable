@@ -1,0 +1,50 @@
+{
+ "note": "a table with no index column: every bound is zero and a range read is refused",
+ "rows": 300,
+ "chunk_rows": 100,
+ "chunks": 3,
+ "index_column": null,
+ "coders": [
+  "planes"
+ ],
+ "columns": [
+  {
+   "name": "t",
+   "word": "instant",
+   "stored_sha256": "6be9e79d334244d65bc8417e291fbc9504373f9a4e50681e6ca2aae3cf027754",
+   "value_type": "i8",
+   "value_sha256": "6be9e79d334244d65bc8417e291fbc9504373f9a4e50681e6ca2aae3cf027754",
+   "first": [
+    1600000000000,
+    1600000001000,
+    1600000002000,
+    1600000003000
+   ],
+   "last": [
+    1600000296000,
+    1600000297000,
+    1600000298000,
+    1600000299000
+   ]
+  },
+  {
+   "name": "x",
+   "word": "int",
+   "stored_sha256": "0da6a67f94de0fe30179dad38802be691cfe1447579b042bdbd0cfc4c72027f1",
+   "value_type": "f8",
+   "value_sha256": "834dbf63df9a3643f0535d70e2198def062dea187fa48e1d8df616bc97ac6ede",
+   "first": [
+    3,
+    -2,
+    0,
+    2
+   ],
+   "last": [
+    -27,
+    -27,
+    -25,
+    -22
+   ]
+  }
+ ]
+}

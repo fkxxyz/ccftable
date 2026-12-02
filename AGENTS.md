@@ -23,8 +23,12 @@ Dependencies point one way: `spec/` ← `core/` ← `bindings/` (Python first).
 
 ## Design
 
-The target design is `docs/design.md`. Until M0 moves it here, its authority is the `clever-clover` repository's
-`docs/proposals/ccf-extraction.md` (branch `ccf-extraction`); do not copy it into a second document.
+| Task | Read |
+| --- | --- |
+| Change the architecture, the core, a binding, the build or the gates | [docs/design.md](docs/design.md) |
+| Change or implement the bytes of a file | [spec/format.md](spec/format.md): container; [spec/declaration.md](spec/declaration.md): declaration, vocabulary, `planes` and `step` frames; [spec/tans.md](spec/tans.md): the modelled coder |
+| Check a change to the spec | `python tools/second_reader/check_corpus.py`, `range_reads.py`, `mutations_container.py`, `mutations_tans.py`: the second reader, written from the spec alone, must pass the corpus and refuse the mutations as the spec says |
+| Add a word | the vocabulary table in `core/`, then the spec chapter that owns its slot; a word's meaning never changes |
 
 ## Rules
 

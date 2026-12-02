@@ -1,0 +1,89 @@
+{
+ "note": "tans.direct packing eight flag rows to a symbol",
+ "rows": 1200,
+ "chunk_rows": 512,
+ "chunks": 3,
+ "index_column": "t",
+ "coders": [
+  "planes",
+  "tans.direct"
+ ],
+ "columns": [
+  {
+   "name": "t",
+   "word": "instant",
+   "stored_sha256": "87215d39aa3164a379c19c6926e3f0b8f5a736688e602587612a4204c0bda975",
+   "value_type": "i8",
+   "value_sha256": "87215d39aa3164a379c19c6926e3f0b8f5a736688e602587612a4204c0bda975",
+   "first": [
+    1600000000000,
+    1600000001000,
+    1600000002000,
+    1600000003000
+   ],
+   "last": [
+    1600001196000,
+    1600001197000,
+    1600001198000,
+    1600001199000
+   ]
+  },
+  {
+   "name": "low",
+   "word": "int",
+   "stored_sha256": "d5af3e11538ec5360bf77f08ccaad3665ab884c8db1d29aaf452f9b939ddf175",
+   "value_type": "f8",
+   "value_sha256": "0f67e7b0a2fb3b4c0951e99395c4c18431ef64757619f12a09207168d51831a2",
+   "first": [
+    3,
+    -2,
+    -6,
+    -9
+   ],
+   "last": [
+    -168,
+    -171,
+    -176,
+    -180
+   ]
+  },
+  {
+   "name": "high",
+   "word": "int",
+   "stored_sha256": "583695d1547358c4cae1ad1c12488012a71aa13f4b79526d5ee687f7313ddb54",
+   "value_type": "f8",
+   "value_sha256": "172c51cf49975dceba1238e3734ef5087b72fdb70fd2a7a13e5c70d74a799672",
+   "first": [
+    22,
+    27,
+    31,
+    31
+   ],
+   "last": [
+    166,
+    168,
+    166,
+    170
+   ]
+  },
+  {
+   "name": "x",
+   "word": "int",
+   "stored_sha256": "c9ec0feb46a830c3b264d7482480f294740a9096b459e8683ba2eaecc87c4e51",
+   "value_type": "f8",
+   "value_sha256": "8bcc5707791826140742590e69854b0722ce8599c4b0ac5ffd29334c144f3f6f",
+   "first": [
+    0,
+    1,
+    1,
+    0
+   ],
+   "last": [
+    1,
+    1,
+    0,
+    0
+   ]
+  }
+ ]
+}

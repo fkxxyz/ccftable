@@ -1,0 +1,240 @@
+{
+ "note": "every anchor shape over five chunks of 256 rows, planes-coded",
+ "rows": 1200,
+ "chunk_rows": 256,
+ "chunks": 5,
+ "index_column": "t",
+ "coders": [
+  "planes"
+ ],
+ "columns": [
+  {
+   "name": "t",
+   "word": "instant",
+   "stored_sha256": "87215d39aa3164a379c19c6926e3f0b8f5a736688e602587612a4204c0bda975",
+   "value_type": "i8",
+   "value_sha256": "87215d39aa3164a379c19c6926e3f0b8f5a736688e602587612a4204c0bda975",
+   "first": [
+    1600000000000,
+    1600000001000,
+    1600000002000,
+    1600000003000
+   ],
+   "last": [
+    1600001196000,
+    1600001197000,
+    1600001198000,
+    1600001199000
+   ]
+  },
+  {
+   "name": "low",
+   "word": "int",
+   "stored_sha256": "d5af3e11538ec5360bf77f08ccaad3665ab884c8db1d29aaf452f9b939ddf175",
+   "value_type": "f8",
+   "value_sha256": "0f67e7b0a2fb3b4c0951e99395c4c18431ef64757619f12a09207168d51831a2",
+   "first": [
+    3,
+    -2,
+    -6,
+    -9
+   ],
+   "last": [
+    -168,
+    -171,
+    -176,
+    -180
+   ]
+  },
+  {
+   "name": "high",
+   "word": "int",
+   "stored_sha256": "583695d1547358c4cae1ad1c12488012a71aa13f4b79526d5ee687f7313ddb54",
+   "value_type": "f8",
+   "value_sha256": "172c51cf49975dceba1238e3734ef5087b72fdb70fd2a7a13e5c70d74a799672",
+   "first": [
+    22,
+    27,
+    31,
+    31
+   ],
+   "last": [
+    166,
+    168,
+    166,
+    170
+   ]
+  },
+  {
+   "name": "p_none",
+   "word": "int",
+   "stored_sha256": "addae265ff7b2696ee8904755de5425f35dcd722678dca166b3ef43b92361761",
+   "value_type": "f8",
+   "value_sha256": "de27c24d876af399a5816a3bbc99fc4a0ec3621ec5aff29699567a842c1e30a0",
+   "first": [
+    75,
+    50,
+    54,
+    71
+   ],
+   "last": [
+    20,
+    55,
+    47,
+    33
+   ]
+  },
+  {
+   "name": "p_none_zz",
+   "word": "int",
+   "stored_sha256": "fa6a5e3450033465f0c40ad9afd518dce31829c07e70246cb66a51e58073ba46",
+   "value_type": "f8",
+   "value_sha256": "924d4e3fd307a923ca2cd58ffbb547a0a1721cffcb2799bf26cbc14808571a8d",
+   "first": [
+    36,
+    10,
+    15,
+    32
+   ],
+   "last": [
+    -19,
+    16,
+    8,
+    -6
+   ]
+  },
+  {
+   "name": "p_self",
+   "word": "int",
+   "stored_sha256": "3eeb2efdc1333be70187380bee2eb1b223da5e7461e3a41ab191f6d8914932f1",
+   "value_type": "f8",
+   "value_sha256": "32bc6e2992534385729600064512303da67c1938087861c98610c8f4c0b3a3f6",
+   "first": [
+    -4,
+    -8,
+    -5,
+    -5
+   ],
+   "last": [
+    -52,
+    -53,
+    -53,
+    -52
+   ]
+  },
+  {
+   "name": "p_self_sub",
+   "word": "int",
+   "stored_sha256": "69d7e1e5b0d61d299e30e04504cd69ba2f3a8f0e491a97f5225dfccd278618ab",
+   "value_type": "f8",
+   "value_sha256": "4292b7d781c266db31acacb4bde67bf669e49831b1583fa08533ff756a16c857",
+   "first": [
+    1,
+    -2,
+    3,
+    8
+   ],
+   "last": [
+    126,
+    122,
+    120,
+    117
+   ]
+  },
+  {
+   "name": "p_other_before",
+   "word": "int",
+   "stored_sha256": "f9cb80e663cb23dd542136324f95ad5133b10c40e34bf0fd5762ff78130ef54e",
+   "value_type": "f8",
+   "value_sha256": "a79612203c40f79a873b5b625066db36292d5489826e7cfb7060eea19eb32ce6",
+   "first": [
+    4,
+    8,
+    12,
+    16
+   ],
+   "last": [
+    -102,
+    -102,
+    -106,
+    -110
+   ]
+  },
+  {
+   "name": "p_other_same",
+   "word": "int",
+   "stored_sha256": "ef74282233e277b34cb3572ad788c8542760ccb3e15be97fdc48b37b09cffdd4",
+   "value_type": "f8",
+   "value_sha256": "8d0e73a7fa8883936b43f3ceb84f05a21c56c91dcea50c6f881ea77929f403a7",
+   "first": [
+    -4,
+    0,
+    2,
+    0
+   ],
+   "last": [
+    49,
+    46,
+    47,
+    42
+   ]
+  },
+  {
+   "name": "p_max",
+   "word": "int",
+   "stored_sha256": "5584510e771e8aa765062921a5bc2f5dc58f32c66a6987dc79b757064a7e0a2c",
+   "value_type": "f8",
+   "value_sha256": "14ab01e095a5a3b40eee566b5cba8aa63fdccc6f16101639a2be54703621f668",
+   "first": [
+    5,
+    7,
+    9,
+    12
+   ],
+   "last": [
+    54,
+    50,
+    50,
+    53
+   ]
+  },
+  {
+   "name": "p_min_sub",
+   "word": "int",
+   "stored_sha256": "7f40f73e283acecaa9a798f5779aebb5f7d6ef339b09aae8b185a87152a9ae2c",
+   "value_type": "f8",
+   "value_sha256": "b4e95715497a832384cb204dd61a526a8aa4324e3ceade18bb6600edc9549de5",
+   "first": [
+    0,
+    1,
+    5,
+    4
+   ],
+   "last": [
+    -141,
+    -140,
+    -138,
+    -140
+   ]
+  },
+  {
+   "name": "p_bias_scale",
+   "word": "int",
+   "stored_sha256": "118a193d63e7fe0873f634668ca97847bfd9b39a53370905460bb9acf3215c45",
+   "value_type": "f8",
+   "value_sha256": "385f8d810124fa242f8c9f3bb84b4b4077074c6352e7b72ef2372a7ec73f6f16",
+   "first": [
+    21,
+    42,
+    28,
+    21
+   ],
+   "last": [
+    7658,
+    7651,
+    7644,
+    7672
+   ]
+  }
+ ]
+}

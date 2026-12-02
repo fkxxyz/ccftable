@@ -1,0 +1,89 @@
+{
+ "note": "a book column keyed by another column, two values a key",
+ "rows": 1200,
+ "chunk_rows": 512,
+ "chunks": 3,
+ "index_column": "t",
+ "coders": [
+  "planes",
+  "tans.size-class"
+ ],
+ "columns": [
+  {
+   "name": "t",
+   "word": "instant",
+   "stored_sha256": "87215d39aa3164a379c19c6926e3f0b8f5a736688e602587612a4204c0bda975",
+   "value_type": "i8",
+   "value_sha256": "87215d39aa3164a379c19c6926e3f0b8f5a736688e602587612a4204c0bda975",
+   "first": [
+    1600000000000,
+    1600000001000,
+    1600000002000,
+    1600000003000
+   ],
+   "last": [
+    1600001196000,
+    1600001197000,
+    1600001198000,
+    1600001199000
+   ]
+  },
+  {
+   "name": "low",
+   "word": "int",
+   "stored_sha256": "d5af3e11538ec5360bf77f08ccaad3665ab884c8db1d29aaf452f9b939ddf175",
+   "value_type": "f8",
+   "value_sha256": "0f67e7b0a2fb3b4c0951e99395c4c18431ef64757619f12a09207168d51831a2",
+   "first": [
+    3,
+    -2,
+    -6,
+    -9
+   ],
+   "last": [
+    -168,
+    -171,
+    -176,
+    -180
+   ]
+  },
+  {
+   "name": "high",
+   "word": "int",
+   "stored_sha256": "583695d1547358c4cae1ad1c12488012a71aa13f4b79526d5ee687f7313ddb54",
+   "value_type": "f8",
+   "value_sha256": "172c51cf49975dceba1238e3734ef5087b72fdb70fd2a7a13e5c70d74a799672",
+   "first": [
+    22,
+    27,
+    31,
+    31
+   ],
+   "last": [
+    166,
+    168,
+    166,
+    170
+   ]
+  },
+  {
+   "name": "x",
+   "word": "int",
+   "stored_sha256": "8a80889345300c71b2595da90d0328732a1e4e087e9cefe97c95161a659c8e85",
+   "value_type": "f8",
+   "value_sha256": "ff50d7c431cff7907bbb40bc4fd525a2af5a266d513c77ff3a89460107c6166b",
+   "first": [
+    14,
+    25,
+    -39,
+    25
+   ],
+   "last": [
+    25,
+    -20,
+    -21,
+    -4
+   ]
+  }
+ ]
+}

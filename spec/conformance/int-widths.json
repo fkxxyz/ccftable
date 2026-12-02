@@ -1,0 +1,183 @@
+{
+ "note": "every integer width and signedness with extreme values, and an arithmetic progression (step frame)",
+ "rows": 400,
+ "chunk_rows": 200,
+ "chunks": 2,
+ "index_column": "t",
+ "coders": [
+  "planes"
+ ],
+ "columns": [
+  {
+   "name": "t",
+   "word": "instant",
+   "stored_sha256": "b171bb1d9f19fe7885d67bf2786946522dce2709163ecf179a394dd6cbe9a537",
+   "value_type": "i8",
+   "value_sha256": "b171bb1d9f19fe7885d67bf2786946522dce2709163ecf179a394dd6cbe9a537",
+   "first": [
+    1600000000000,
+    1600000001000,
+    1600000002000,
+    1600000003000
+   ],
+   "last": [
+    1600000396000,
+    1600000397000,
+    1600000398000,
+    1600000399000
+   ]
+  },
+  {
+   "name": "i1",
+   "word": "int",
+   "stored_sha256": "7d8f08121e77dbc6e90382fced6c1a3a5ab27f7c398a5051346a02c11a46666a",
+   "value_type": "f8",
+   "value_sha256": "7833ce67ec0e2d49825c8a974762d08c2cac959d059761fc973300be9c2462dd",
+   "first": [
+    -128,
+    127,
+    -83,
+    -68
+   ],
+   "last": [
+    2,
+    43,
+    -79,
+    29
+   ]
+  },
+  {
+   "name": "u1",
+   "word": "int",
+   "stored_sha256": "d8d12c454e098cb3d9decac3a65bd8d72853edb975fad32d232709bf8363087a",
+   "value_type": "f8",
+   "value_sha256": "4bcb74e2c6b7b4f99f11996be8b20177dea52460ee146c1936fe51c5b93d056a",
+   "first": [
+    0,
+    255,
+    151,
+    122
+   ],
+   "last": [
+    65,
+    190,
+    99,
+    75
+   ]
+  },
+  {
+   "name": "i2",
+   "word": "int",
+   "stored_sha256": "2e09269efcd31726d788ddf97a68f2f5d0b6ccd941104e54d3f59041bd879910",
+   "value_type": "f8",
+   "value_sha256": "c5da2b6a43222db89371b649bf3faa1e15dfbdf9401cee40050d58253dac1fb5",
+   "first": [
+    -32768,
+    32767,
+    -2014,
+    -15379
+   ],
+   "last": [
+    29114,
+    -19702,
+    -28499,
+    -24803
+   ]
+  },
+  {
+   "name": "u2",
+   "word": "int",
+   "stored_sha256": "022d1b6c36c185d850fed44e089df43885254e175a74e3277d325b9ff9312fa9",
+   "value_type": "f8",
+   "value_sha256": "a4a00111b7d4cb0ad084db6f731310767de78db753f170e28e9fec50eb4e2058",
+   "first": [
+    0,
+    65535,
+    65228,
+    42819
+   ],
+   "last": [
+    43659,
+    32469,
+    18037,
+    24976
+   ]
+  },
+  {
+   "name": "i4",
+   "word": "int",
+   "stored_sha256": "79bba9b90c426aa2f33b5e5a8d948f3c58045bf4451d37957beb754c6fab286d",
+   "value_type": "f8",
+   "value_sha256": "b2fc70b672cfc906a1bd9fe5e8fbf39b6bddd4563e9d69db94563a72fe7cb68b",
+   "first": [
+    -2147483648,
+    2147483647,
+    299746915,
+    128454761
+   ],
+   "last": [
+    -1868154736,
+    141997712,
+    -1004767556,
+    131904493
+   ]
+  },
+  {
+   "name": "u4",
+   "word": "int",
+   "stored_sha256": "d4a07e2add47d7eed2687b1ab05869f710936bea8048bdfe4e6fa9b38023b49a",
+   "value_type": "f8",
+   "value_sha256": "22fa0165d2d4df0712b2c15267ebe7ee2d183c4343e3e85c0903044ef59ca163",
+   "first": [
+    0,
+    4294967295,
+    3508396338,
+    3544478347
+   ],
+   "last": [
+    2542304572,
+    1623347583,
+    2537427503,
+    4055565425
+   ]
+  },
+  {
+   "name": "i8",
+   "word": "int",
+   "stored_sha256": "f46b7265e8414ba72336faf29efac9367d2b881c40cdbe6340bc24cff0b822cb",
+   "value_type": "f8",
+   "value_sha256": "debe068bf01efa0054e1395b92910c9efba4b00ed37abdc8b81aee4ddb248254",
+   "first": [
+    -9223372036854775808,
+    9223372036854775807,
+    -964579814359,
+    372717221205
+   ],
+   "last": [
+    -595114697169,
+    -334397368611,
+    460960411030,
+    -449882989827
+   ]
+  },
+  {
+   "name": "ramp",
+   "word": "int",
+   "stored_sha256": "b3b6f7445de51ced8663236708a21ebd31b257c66fe8465b2e90842bd3dec17f",
+   "value_type": "f8",
+   "value_sha256": "f2593c9382c809f06b83af5642ff51e5a38077fde226634af0d27703b9417fcc",
+   "first": [
+    1000,
+    1007,
+    1014,
+    1021
+   ],
+   "last": [
+    3772,
+    3779,
+    3786,
+    3793
+   ]
+  }
+ ]
+}

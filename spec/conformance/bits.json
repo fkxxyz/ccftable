@@ -1,0 +1,69 @@
+{
+ "note": "float64 bit patterns: zeros of both signs, infinities, NaN, a subnormal and the largest double",
+ "rows": 400,
+ "chunk_rows": 200,
+ "chunks": 2,
+ "index_column": "t",
+ "coders": [
+  "planes"
+ ],
+ "columns": [
+  {
+   "name": "t",
+   "word": "instant",
+   "stored_sha256": "b171bb1d9f19fe7885d67bf2786946522dce2709163ecf179a394dd6cbe9a537",
+   "value_type": "i8",
+   "value_sha256": "b171bb1d9f19fe7885d67bf2786946522dce2709163ecf179a394dd6cbe9a537",
+   "first": [
+    1600000000000,
+    1600000001000,
+    1600000002000,
+    1600000003000
+   ],
+   "last": [
+    1600000396000,
+    1600000397000,
+    1600000398000,
+    1600000399000
+   ]
+  },
+  {
+   "name": "x",
+   "word": "bits",
+   "stored_sha256": "2291eaa7243900f910df1e7046410e1e5584d3a20e93208ccd874da9a3087130",
+   "value_type": "f8",
+   "value_sha256": "2291eaa7243900f910df1e7046410e1e5584d3a20e93208ccd874da9a3087130",
+   "first": [
+    0,
+    -9223372036854775808,
+    4609434218613702656,
+    -4611123068473966592
+   ],
+   "last": [
+    4600565790224970851,
+    4599140076015381068,
+    -4623464869917751056,
+    4607580650627920673
+   ]
+  },
+  {
+   "name": "y",
+   "word": "bits",
+   "stored_sha256": "4e04c3f1ab4fc358607d68c3256e3b906de79d3bd3ecdc6ae082b9e757cca6e8",
+   "value_type": "f8",
+   "value_sha256": "4e04c3f1ab4fc358607d68c3256e3b906de79d3bd3ecdc6ae082b9e757cca6e8",
+   "first": [
+    -4619326004525448609,
+    -4617752291060221505,
+    4605716186791352025,
+    4609417840356211361
+   ],
+   "last": [
+    4624146174091766646,
+    4624331371059620080,
+    4624317411124005795,
+    4623876196255286764
+   ]
+  }
+ ]
+}

@@ -1,0 +1,39 @@
+# Conformance corpus
+
+**Status: draft.** These files were made by re-wrapping the frames of the reference codec in the layout of
+[format.md](../format.md); the core written in M1 regenerates them and the corpus is then frozen (files are appended and
+never rewritten). An independent reader written from `format.md` and `declaration.md` alone decodes every `planes` and
+`step` column here and refuses every mutation listed in its test.
+
+Each case is `NAME.ccf` and `NAME.json`. The sidecar states what a correct reader must find:
+
+| Field | Meaning |
+| --- | --- |
+| `rows`, `chunk_rows`, `chunks` | the header's numbers |
+| `index_column` | the index column's name, or `null` |
+| `coders` | the code words the file uses |
+| `columns[].stored_sha256` | SHA-256 of the column's stored integers as little-endian `i64` |
+| `columns[].value_type`, `value_sha256` | `f8` or `i8`, and the SHA-256 of the values as little-endian `float64` or `i64` (`int`: stored divided by `10^grid`; `bits`: the pattern as a double; `instant` and `ordinal`: the stored integers) |
+| `columns[].first`, `last` | the first and last four stored integers, for diagnosis |
+
+| Case | Code words | What it covers |
+| --- | --- | --- |
+| `bars-contiguous` | `planes` | six columns, one chunk, contiguous minutes: the index column is a step frame |
+| `bars-chunks` | `planes` | the same declaration over eight chunks of 128 rows: anchors cross chunk edges through `base` |
+| `bars-gaps` | `planes` | gaps: the index column is planes, not a step frame |
+| `int-widths` | `planes` | every integer width and signedness with extreme values, and an arithmetic progression |
+| `int-grids` | `planes` | fixed grids 0, 2, 8, 12 and per-chunk grids that differ between chunks |
+| `bits` | `planes` | zeros of both signs, infinities, NaN, a subnormal and the largest double |
+| `anchors` | `planes` | every anchor shape over five chunks of 256 rows |
+| `ordinal-index` | `planes` | an ordinal index column with repeated values |
+| `empty` | `planes` | no rows: no chunk, no index entry, no payload |
+| `metadata` | `planes` | metadata entries: a coverage range, vendor facts and an interval |
+| `index-second` | `planes` | the index column is not the first, and a column is anchored on the first |
+| `no-index` | `planes` | no index column: every bound is zero and a range read is refused |
+| `tans-size-class` | `planes`, `tans.size-class` | a carried class feature and an external value feature |
+| `tans-rank` | `planes`, `tans.rank` | repeated steps and a dictionary |
+| `tans-direct` | `planes`, `tans.direct` | eight flag rows to a symbol |
+| `tans-book` | `planes`, `tans.size-class` | a book column keyed by another column, two values a key |
+| `tans-anchored` | `planes`, `tans.size-class` | modelled coding of anchored steps |
+
+The `tans` cases are decoded with [tans.md](../tans.md); their `planes` columns are decodable without it.

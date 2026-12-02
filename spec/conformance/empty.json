@@ -1,0 +1,30 @@
+{
+ "note": "no rows: no chunk, no index entry, no payload",
+ "rows": 0,
+ "chunk_rows": 131072,
+ "chunks": 0,
+ "index_column": "t",
+ "coders": [
+  "planes"
+ ],
+ "columns": [
+  {
+   "name": "t",
+   "word": "instant",
+   "stored_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "value_type": "i8",
+   "value_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "first": [],
+   "last": []
+  },
+  {
+   "name": "x",
+   "word": "int",
+   "stored_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "value_type": "f8",
+   "value_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "first": [],
+   "last": []
+  }
+ ]
+}

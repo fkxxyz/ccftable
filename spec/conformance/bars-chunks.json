@@ -1,0 +1,126 @@
+{
+ "note": "the same declaration over eight chunks of 128 rows: anchors cross chunk edges through base",
+ "rows": 1000,
+ "chunk_rows": 128,
+ "chunks": 8,
+ "index_column": "timestamp",
+ "coders": [
+  "planes"
+ ],
+ "columns": [
+  {
+   "name": "timestamp",
+   "word": "instant",
+   "stored_sha256": "917eebf6bf0c6a715c2859a625873d48ec2dd5e6ba4906e68ae036a6b7697cb8",
+   "value_type": "i8",
+   "value_sha256": "917eebf6bf0c6a715c2859a625873d48ec2dd5e6ba4906e68ae036a6b7697cb8",
+   "first": [
+    1600000000000,
+    1600000060000,
+    1600000120000,
+    1600000180000
+   ],
+   "last": [
+    1600059760000,
+    1600059820000,
+    1600059880000,
+    1600059940000
+   ]
+  },
+  {
+   "name": "close",
+   "word": "int",
+   "stored_sha256": "c2439c3b3d06be4b123eea292ba035bd18f1c940068a92e189b7064629d556ff",
+   "value_type": "f8",
+   "value_sha256": "2f2540af4b7ac5c9d0390c52760cc3827ac175e267334ba01a99f5fa403a9a16",
+   "first": [
+    9976,
+    9936,
+    9929,
+    9941
+   ],
+   "last": [
+    10066,
+    10057,
+    10074,
+    10056
+   ]
+  },
+  {
+   "name": "open",
+   "word": "int",
+   "stored_sha256": "77a58ef0f576496a4b2c527462770c2d4e4a89a784d6b136521b8b88c3637bc7",
+   "value_type": "f8",
+   "value_sha256": "dfb2531210ff29f54a0d0f66f8da4a015714720c0b039e9b1f11e9c8d0385cad",
+   "first": [
+    9976,
+    9979,
+    9936,
+    9938
+   ],
+   "last": [
+    10119,
+    10064,
+    10065,
+    10075
+   ]
+  },
+  {
+   "name": "high",
+   "word": "int",
+   "stored_sha256": "e6a22fea0dd5797f139a7d1539c9ba0cb18aff01d5b5b13169d0b2dcb1f17b2a",
+   "value_type": "f8",
+   "value_sha256": "c93c138e1d1185273805b88c5b4bee045a04a9a4a6239ad8d362c03928fc3eed",
+   "first": [
+    9977,
+    9995,
+    9948,
+    9946
+   ],
+   "last": [
+    10136,
+    10070,
+    10084,
+    10076
+   ]
+  },
+  {
+   "name": "low",
+   "word": "int",
+   "stored_sha256": "36ed738326ff7d0cebb7f64cb78f3fca16d64e8eebb62a0c773d8fef2ac59486",
+   "value_type": "f8",
+   "value_sha256": "12648d3596bc973315683400c98e691d10c792e3c63426bae52ebe1e9e9d7932",
+   "first": [
+    9973,
+    9929,
+    9922,
+    9932
+   ],
+   "last": [
+    10061,
+    10051,
+    10051,
+    10038
+   ]
+  },
+  {
+   "name": "volume",
+   "word": "int",
+   "stored_sha256": "80ab5e5606ca1c62543b1a60225987f3003f58b56dde19b5a878176fc0f5ffa9",
+   "value_type": "f8",
+   "value_sha256": "04a7bd613a71ec613c734208c0a685b92117c81763e29ce0f0ac4743c5e779c0",
+   "first": [
+    29426,
+    11438,
+    44381,
+    43601
+   ],
+   "last": [
+    18958,
+    35171,
+    39,
+    44423
+   ]
+  }
+ ]
+}
