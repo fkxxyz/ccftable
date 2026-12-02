@@ -11,7 +11,7 @@ from typing import Iterable, Mapping, Sequence
 
 import numpy as np
 
-from ._native import check, ffi, lib, text
+from ._native import ArgumentError, check, ffi, lib, text
 
 _INTEGER = {1: "i1", 2: "u1", 3: "i2", 4: "u2", 5: "i4", 6: "u4", 7: "i8", 8: "u8"}
 _CTYPE = {np.dtype("i1"): 1, np.dtype("u1"): 2, np.dtype("i2"): 3, np.dtype("u2"): 4, np.dtype("i4"): 5,
@@ -200,6 +200,10 @@ def dumps(schema: Mapping | str, columns: Mapping[str, np.ndarray], *, chunk_row
     raw = (schema if isinstance(schema, str) else json.dumps(schema)).encode()
     arrays = {name: np.ascontiguousarray(a.view("i8") if a.dtype.kind == "M" else a) for name, a in columns.items()}
     rows = len(next(iter(arrays.values()))) if arrays else 0
+    for name, array in arrays.items():
+        # The library is told one row count: a shorter column would be read past its end.
+        if array.ndim != 1 or len(array) != rows:
+            raise ArgumentError(f"column {name!r} holds {array.shape} values against {rows} rows in the first column")
     keep, inputs = [], ffi.new("ccf_input[]", len(arrays))
     for k, (name, array) in enumerate(arrays.items()):
         key = ffi.new("char[]", name.encode())

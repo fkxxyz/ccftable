@@ -76,6 +76,14 @@ def test_errors_have_the_spec_classes():
         f.read(["nope"])
 
 
+def test_columns_of_different_lengths_are_refused_not_read_past_their_end():
+    schema = ccftable.infer({"a": np.arange(4), "b": np.arange(4)})
+    with pytest.raises(ccftable.ArgumentError, match="column 'b'"):
+        ccftable.dumps(schema, {"a": np.arange(4), "b": np.arange(3)})
+    with pytest.raises(ccftable.ArgumentError, match="column 'b'"):
+        ccftable.dumps(schema, {"a": np.arange(4), "b": np.zeros((4, 2), "i8")})
+
+
 def test_empty_table_and_mmap(tmp_path):
     schema = infer_of = ccftable.infer({"a": np.zeros(0, "i8")})
     path = tmp_path / "empty.ccf"
@@ -197,3 +205,14 @@ def test_a_read_reports_the_chunks_it_decoded():
     assert ccftable.read_many([ccftable.Request(f, start=990, stop=1010)]).chunks == 2       # across an edge
     assert ccftable.read_many([ccftable.Request(f, start=10, stop=10)]).chunks == 0          # nothing wanted
     assert ccftable.read_many([ccftable.Request(f, start=0, stop=1000), ccftable.Request(f, start=0, stop=1000)]).chunks == 2
+
+
+def test_a_read_decodes_only_the_frames_of_the_columns_it_needs():
+    """Damage the last frame (the last column's): reading another column still works, reading that one is refused."""
+    table = {"a": np.arange(100), "b": np.arange(100) * 3, "c": np.arange(100) * 7}
+    data = bytearray(ccftable.dumps(ccftable.infer(table), table))
+    data[-1] ^= 0xFF
+    f = ccftable.File(bytes(data))
+    assert list(f.read(["a"])["a"]) == list(range(100))
+    with pytest.raises(ccftable.FormatError, match="column 'c'"):
+        f.read(["c"])
