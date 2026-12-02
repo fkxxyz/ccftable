@@ -113,6 +113,15 @@ class File:
         check(lib.ccf_verify(self._live(), workers or 0))
 
 
+class Reading(list):
+    """What `read_many` returns: the results in the order of the requests, and `chunks`, the number of chunks decoded to
+    produce them (a chunk is decoded once for each request that wants a row of it)."""
+
+    def __init__(self, results, chunks: int):
+        super().__init__(results)
+        self.chunks = chunks
+
+
 class Request:
     """One read of `read_many`: the arguments of `File.read` for one file."""
 
@@ -121,7 +130,7 @@ class Request:
         self.file, self.columns, self.start, self.stop, self.stored, self.out = file, columns, start, stop, stored, out
 
 
-def read_many(requests: Iterable[Request | File], workers: int | None = None) -> list:
+def read_many(requests: Iterable[Request | File], workers: int | None = None) -> Reading:
     """Reads several files in one call: one pool of threads decodes the chunks of all of them, so a month a file
     and a hundred files cost one start-up. The results come in the order of the requests."""
     requests = [Request(r) if isinstance(r, File) else r for r in requests]
@@ -167,8 +176,8 @@ def read_many(requests: Iterable[Request | File], workers: int | None = None) ->
             keep += [sinks, slots, out]
             results.append(out)
         item.file, item.first_row, item.rows, item.sinks, item.sink_count = file._live(), start, rows, sinks, len(sinks)
-    check(lib.ccf_read(items, len(requests), workers or 0))
-    return results
+    chunks = check(lib.ccf_read(items, len(requests), workers or 0))
+    return Reading(results, chunks)
 
 
 def open_file(path: str | os.PathLike) -> File:

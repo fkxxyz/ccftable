@@ -266,8 +266,7 @@ CCF_EXPORT int32_t ccf_read(const ccf_read_item *items, int32_t count, int32_t w
                 item.sinks.push_back(std::move(spec));
             }
         }
-        ccf::read_items(list, workers);
-        return int64_t(CCF_OK);
+        return ccf::read_items(list, workers); // the chunks decoded
     }));
 }
 

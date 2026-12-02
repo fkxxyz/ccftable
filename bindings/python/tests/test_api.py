@@ -186,3 +186,14 @@ def test_read_into_slices_of_larger_arrays():
     assert close[0] == -1 and close[2100] == -1 and close[4000] == -1       # nothing outside the slices is touched
     with pytest.raises(ValueError, match="contiguous"):
         files[0].read(out={"close": close[::2]})
+
+
+def test_a_read_reports_the_chunks_it_decoded():
+    table = bars(5000)
+    f = ccftable.File(ccftable.dumps(presets.ohlcv(interval=60_000), table, chunk_rows=1000))
+    assert f.chunks == 5
+    assert ccftable.read_many([f]).chunks == 5
+    assert ccftable.read_many([ccftable.Request(f, start=1100, stop=1200)]).chunks == 1      # inside one chunk
+    assert ccftable.read_many([ccftable.Request(f, start=990, stop=1010)]).chunks == 2       # across an edge
+    assert ccftable.read_many([ccftable.Request(f, start=10, stop=10)]).chunks == 0          # nothing wanted
+    assert ccftable.read_many([ccftable.Request(f, start=0, stop=1000), ccftable.Request(f, start=0, stop=1000)]).chunks == 2

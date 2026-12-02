@@ -49,7 +49,8 @@ struct ReadItem
     int64_t rows = 0;
     std::vector<SinkSpec> sinks;
 };
-void read_items(const std::vector<ReadItem> &items, int32_t workers);
+// Returns the number of chunks it decoded: each chunk of each item that holds a wanted row, once.
+int64_t read_items(const std::vector<ReadItem> &items, int32_t workers);
 
 // Decodes every frame of the file and checks it: the index column against its bounds and, when `expected` is given (a
 // writer's read-back), every stored integer against what was written.

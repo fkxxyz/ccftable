@@ -129,7 +129,8 @@ int32_t ccf_file_index_range(const ccf_file *file, int64_t *first, int64_t *last
 /* The first row and the number of rows whose index value v satisfies start <= v < stop. */
 int32_t ccf_range_rows(ccf_file *file, int64_t start, int64_t stop, int64_t *first_row, int64_t *rows);
 
-/* Decodes a batch: one pool of `workers` threads (0: the number of cores, at most 8) decodes the chunks of every item. */
+/* Decodes a batch: one pool of `workers` threads (0: the number of cores, at most 8) decodes the chunks of every item.
+ * Returns the number of chunks decoded (a chunk is decoded once for each item that wants a row of it). */
 int32_t ccf_read(const ccf_read_item *items, int32_t count, int32_t workers);
 
 /* Decodes every frame of the file and checks it; 0 when the file is sound. */

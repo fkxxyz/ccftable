@@ -101,11 +101,11 @@ int main()
     for (Corpus &c : corpus)
     {
         whole.emplace_back(c, 0, c.info.rows);
-        CHECK(ccf_read(&whole.back().item, 1, 1) == CCF_OK);
+        CHECK(ccf_read(&whole.back().item, 1, 1) == (c.info.rows == 0 ? 0 : c.info.chunks));
         for (int32_t workers : {0, 2, 3, 8, 64})
         {
             Window again(c, 0, c.info.rows);
-            CHECK(ccf_read(&again.item, 1, workers) == CCF_OK);
+            CHECK(ccf_read(&again.item, 1, workers) >= 0);
             CHECK(same(whole.back(), again));
         }
         CHECK(ccf_verify(c.file, 1) == CCF_OK);
@@ -117,7 +117,9 @@ int main()
             const int64_t first = static_cast<int64_t>(random() % static_cast<uint64_t>(c.info.rows));
             const int64_t rows = static_cast<int64_t>(random() % static_cast<uint64_t>(c.info.rows - first + 1));
             Window part(c, first, rows);
-            CHECK(ccf_read(&part.item, 1, 1 + trial % 4) == CCF_OK);
+            const int64_t chunk_rows = c.info.chunk_rows;
+            const int64_t touched = rows == 0 ? 0 : (first + rows - 1) / chunk_rows - first / chunk_rows + 1;
+            CHECK(ccf_read(&part.item, 1, 1 + trial % 4) == touched); // a window decodes the chunks it touches and no other
             for (size_t k = 0; k < part.columns.size(); k++)
                 CHECK(rows == 0 || std::memcmp(part.columns[k].data(), whole.back().columns[k].data() + first, static_cast<size_t>(rows) * 8) == 0);
         }
@@ -158,7 +160,7 @@ int main()
         std::vector<ccf_read_item> items;
         for (Window &w : windows)
             items.push_back(w.item);
-        CHECK(ccf_read(items.data(), static_cast<int32_t>(items.size()), 8) == CCF_OK);
+        CHECK(ccf_read(items.data(), static_cast<int32_t>(items.size()), 8) >= 0);
         for (size_t i = 0; i < windows.size(); i++)
             CHECK(same(windows[i], whole[i % corpus.size()]));
     }
@@ -175,7 +177,7 @@ int main()
                         for (size_t i = 0; i < corpus.size(); i++)
                         {
                             Window w(corpus[i], 0, corpus[i].info.rows);
-                            if (ccf_read(&w.item, 1, 1 + (t + round) % 3) != CCF_OK || !same(w, whole[i]))
+                            if (ccf_read(&w.item, 1, 1 + (t + round) % 3) < 0 || !same(w, whole[i]))
                                 bad++;
                         }
                 });
@@ -205,7 +207,7 @@ int main()
             sinks[k] = ccf_sink{reinterpret_cast<uint8_t *>(stored[k].data()), 8, &slots[k], 1, 0};
         }
         ccf_read_item item{c.file, 0, c.info.rows, sinks.data(), static_cast<int32_t>(sinks.size()), 0};
-        CHECK(ccf_read(&item, 1, 1) == CCF_OK);
+        CHECK(ccf_read(&item, 1, 1) >= 0);
         std::vector<ccf_input> inputs;
         for (size_t k = 0; k < slots.size(); k++)
             inputs.push_back(ccf_input{names[k].c_str(), stored[k].data(), 8, types[k], 0});

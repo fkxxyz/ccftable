@@ -137,7 +137,7 @@ struct Task
 
 } // namespace
 
-void read_items(const std::vector<ReadItem> &items, int32_t workers)
+int64_t read_items(const std::vector<ReadItem> &items, int32_t workers)
 {
     std::vector<std::vector<uint8_t>> needs(items.size());
     std::vector<Task> tasks;
@@ -195,6 +195,7 @@ void read_items(const std::vector<ReadItem> &items, int32_t workers)
         job.sink_count = int32_t(sinks.size());
         decode_chunk(file.codec, job, scratch[size_t(worker)]);
     });
+    return int64_t(tasks.size());
 }
 
 void verify_file(const File &file, int32_t workers, const Values *expected)

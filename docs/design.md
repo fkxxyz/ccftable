@@ -102,7 +102,8 @@ f.range_rows(lo, hi)                       # (start, stop) of the rows whose ind
 f.index_range                              # (first, last) value of the index column, or None; nothing is decoded
 f.verify()
 f.close()                                  # or `with ccftable.open(path) as f:`; releases the mapping at once
-ccftable.read_many([Request(f, columns, start, stop, stored, out), ...])     # one pool for many files
+ccftable.read_many([Request(f, columns, start, stop, stored, out), ...])     # one pool for many files; the result's
+                                           # `.chunks` is the number of chunks decoded
 ccftable.write(path, schema, table, chunk_rows=0, metadata=None)  # atomic; dumps(...) returns the bytes
 ccftable.words.value.int(bytes=8, grid="block") ...        # generated from the vocabulary at import
 ccftable.presets.ohlcv(interval=...)   ccftable.presets.trades(price_grid=...)
