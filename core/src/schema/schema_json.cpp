@@ -471,14 +471,26 @@ std::string vocabulary_json()
         out.end_object();
     }
     out.end_array();
-    // What every feature states beside its word's parameters.
+    // What every feature states beside its word's parameters: the column it reads and where it reads it.
     out.key("feature_fields");
     out.begin_array();
+    out.begin_object();
+    out.key("name");
+    out.string("source");
+    out.key("type");
+    out.string("column");
+    out.key("default");
+    out.string("");
+    out.end_object();
     for (const auto &[name, lo, hi] : {std::tuple{"offset", 0, MAX_GROUP}, std::tuple{"lag", -MAX_LAG, MAX_LAG}})
     {
         out.begin_object();
         out.key("name");
         out.string(name);
+        out.key("type");
+        out.string("int");
+        out.key("default");
+        out.integer(0);
         out.key("range");
         out.begin_array();
         out.integer(lo);

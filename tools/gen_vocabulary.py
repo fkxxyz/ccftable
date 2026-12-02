@@ -56,6 +56,14 @@ def render(vocabulary: dict) -> str:
                 out += [f"- {describe(p)}" for p in word["params"]] + [""]
             if word["rules"]:
                 out += ["Rules:", ""] + [f"- {('rule ' + r['rule'] + ': ') if 'rule' in r else ''}{r['text']}" for r in word["rules"]] + [""]
+        if slot["slot"] == "feature":
+            out += ["### Fields of every feature", "", "Beside its word's parameters, a feature states:", ""]
+            for f in vocabulary["feature_fields"]:
+                if f["type"] == "column":
+                    out.append(f"- `{f['name']}` (column): a column that is this one or an earlier one; default the column itself")
+                else:
+                    out.append(f"- `{f['name']}` (int): {span(*f['range'])}; default `{f['default']}`")
+            out.append("")
     return "\n".join(out).rstrip() + "\n"
 
 

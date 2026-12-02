@@ -153,3 +153,11 @@ The bit length of the neighbouring value divided by `divisor`, capped at radix -
 Rules:
 
 - rule D4: a feature of the column itself has lag 1 or 2
+
+### Fields of every feature
+
+Beside its word's parameters, a feature states:
+
+- `source` (column): a column that is this one or an earlier one; default the column itself
+- `offset` (int): 0 to 8; default `0`
+- `lag` (int): -2 to 2; default `0`

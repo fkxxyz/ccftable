@@ -1,0 +1,48 @@
+[build-system]
+requires = ["scikit-build-core>=0.10"]
+build-backend = "scikit_build_core.build"
+
+[project]
+name = "ccftable"
+version = "0.1.0"
+description = "A compact, exact, columnar file format for numeric tables, with a fast codec"
+readme = "README.md"
+license = { text = "Apache-2.0" }
+requires-python = ">=3.9"
+dependencies = ["numpy>=1.23", "cffi>=1.15"]
+classifiers = [
+  "License :: OSI Approved :: Apache Software License",
+  "Programming Language :: C++",
+  "Programming Language :: Python :: 3",
+]
+
+[project.optional-dependencies]
+test = ["pytest"]
+
+[project.scripts]
+ccftable = "ccftable.__main__:main"
+
+[tool.scikit-build]
+minimum-version = "build-system.requires"
+cmake.source-dir = "core"
+cmake.build-type = "Release"
+wheel.py-api = "py3"
+wheel.packages = ["bindings/python/src/ccftable"]
+wheel.install-dir = "ccftable"
+sdist.include = ["core", "bindings/python", "spec", "tools/corpus", "LICENSE", "README.md"]
+sdist.exclude = ["**/__pycache__"]
+
+[tool.scikit-build.cmake.define]
+CCF_TESTS = "OFF"
+CCF_INSTALL_LIBDIR = "."
+CCF_INSTALL_INCLUDEDIR = "."
+
+[tool.pytest.ini_options]
+testpaths = ["bindings/python/tests"]
+
+[tool.cibuildwheel]
+# One wheel per platform serves every Python (py3-none), so one interpreter builds it.
+build = "cp312-*"
+skip = "*-musllinux_*"
+test-requires = "pytest"
+test-command = "python -m pytest {project}/bindings/python/tests -q"

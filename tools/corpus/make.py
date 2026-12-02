@@ -50,7 +50,7 @@ def main() -> None:
     manifest = []
     for case in CASES:
         target = out / f"{case['name']}.ccf"
-        data = ccftable.write(case["schema"], case["columns"], case["chunk_rows"], case["metadata"])
+        data = ccftable.dumps(case["schema"], case["columns"], chunk_rows=case["chunk_rows"], metadata=case["metadata"])
         sidecar = describe(case, data)
         if target.exists():
             print(f"{case['name']}: exists, kept")

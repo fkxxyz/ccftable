@@ -50,7 +50,7 @@ def test_frozen_file_decodes(name):
 @pytest.mark.parametrize("case", CASES, ids=[c["name"] for c in CASES])
 def test_case_round_trips(case):
     sidecar = json.loads((CORPUS / f"{case['name']}.json").read_text())
-    check(ccftable.write(case["schema"], case["columns"], case["chunk_rows"], case["metadata"]), sidecar)
+    check(ccftable.dumps(case["schema"], case["columns"], chunk_rows=case["chunk_rows"], metadata=case["metadata"]), sidecar)
 
 
 def test_vocabulary_reference_is_fresh():

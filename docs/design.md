@@ -96,22 +96,32 @@ archives are many files.
 ## The Python package `ccftable`
 
 ```python
-f = ccftable.open(path)               # mmap, lazy
-f.schema, f.rows, f.index_range, f.metadata        # no row is decoded
-f.read(columns=None, start=None, stop=None, out=None, workers=None, scaled=True)
-ccftable.read(path, ...)   ccftable.write(path, table, schema=None, metadata=None)
-ccftable.words.int(bytes=8, grid="block") ...      # generated from the vocabulary at import
-ccftable.presets.ohlcv(...)  ccftable.presets.trades(...)
-ccftable.infer(table)                 # a schema that always works: planes
-python -m ccftable info | schema | verify | export | convert
+f = ccftable.open(path)                    # mmap, lazy: schema, rows, chunks, index_name, metadata, columns, nbytes
+f.read(columns=None, start=0, stop=None, *, stored=False, out=None, workers=None)   # a dict of arrays
+f.range_rows(lo, hi)                       # (start, stop) of the rows whose index value is in [lo, hi)
+f.verify()
+ccftable.read_many([Request(f, columns, start, stop, stored, out), ...])     # one pool for many files
+ccftable.write(path, schema, table, chunk_rows=0, metadata=None)  # atomic; dumps(...) returns the bytes
+ccftable.words.value.int(bytes=8, grid="block") ...        # generated from the vocabulary at import
+ccftable.presets.ohlcv(interval=...)   ccftable.presets.trades(price_grid=...)
+ccftable.infer(table, index=None)          # a schema that stores the table exactly, byte planes only
+python -m ccftable info | verify | export | pack
 ```
 
-- `out=` takes a numpy array, structured or not; the destination is derived from its dtype and strides.
-- Errors: `CcfError` with `FormatError`, `SchemaError`, `DataError` (the classes of `spec/format.md`).
-- Reads run without the GIL. `workers=None` means `min(8, cores)`.
-- Optional extras `ccftable[pandas]` and `ccftable[arrow]`.
-- A preset's output never changes within a major version; a new variant is a new function.
+- `out=` takes a structured numpy array; each wanted column goes to the field of its name, whatever the field's offset,
+  integer or float64 type and the array's stride. Without `out` a column is a contiguous array of its own.
+- An `int` word reads as `float64` (stored over 10^grid) and `stored=True` reads the stored integers; `ordinal` and
+  `instant` read as `int64`. A table written from integer arrays holds stored integers, from `float64` arrays values.
+- Errors: `CcfError` with `FormatError`, `SchemaError`, `DataError` (the classes of `spec/format.md`) and `ArgumentError`.
+- Reads release the GIL. `workers=None` means the number of cores, at most 8.
+- A preset's output never changes within a major version; a new variant is a new function. `trades` is 8% smaller than
+  plain byte planes on a day of real ticks.
+- `infer` stores a float column on the smallest decimal grid that holds every value exactly (at most 12 places) and
+  otherwise as its bit pattern, an integer column as `ordinal`, and a column as steps from the previous row when that is
+  cheaper. It is 0.39 to 0.67 of the size of the naive schema (every column plain, floats as bit patterns) on four real
+  tables, and it is not modelled: use a preset or write the schema when the shape is known.
 - Error messages say what the declaration states and what the format needs, never "this build does not support".
+- The pandas and Arrow conversions are one line each (`pd.DataFrame(f.read())`) and are not part of the package.
 
 ## Repository
 
@@ -119,7 +129,8 @@ python -m ccftable info | schema | verify | export | convert
 README.md  AGENTS.md  LICENSE(Apache-2.0)  SECURITY.md
 spec/            format.md declaration.md tans.md vocabulary.md(generated) conformance/
 core/            see above, with core/tests
-bindings/python/ pyproject.toml  src/ccftable/  tests/
+pyproject.toml   the package (scikit-build-core builds `core/` into it)
+bindings/python/ src/ccftable/  tests/
 bench/           reproducible benchmark with a recipe for its public data
 tools/           corpus, stub and reference generators
 docs/            design.md  guide/
@@ -127,13 +138,17 @@ docs/            design.md  guide/
 
 ## Build and distribution
 
-- CMake and scikit-build-core, `wheel.py-api = "py3"`: a wheel tagged `py3-none-<platform>` per platform, the same for
+- `pyproject.toml` at the repository root; CMake and scikit-build-core, `wheel.py-api = "py3"`: a wheel tagged `py3-none-<platform>` per platform, the same for
   every Python, because the library is loaded with cffi and touches no Python ABI.
 - C++20, hidden symbols, little-endian only (a `static_assert`), `-O3 -funroll-loops -ffp-contract=off` (a stored value
   must not depend on a fused multiply-add). x86-64 builds default to `-march=x86-64-v2` (SSE4.2 and POPCNT, CPUs from
-  2009; `CCF_MARCH` overrides it); aarch64 uses the default. The baseline decodes about 15 to 20% slower than
-  `-march=native` on byte-plane tables, so a runtime-dispatched wider decode or a source build is chosen on a measured
-  gain ([roadmap.md](roadmap.md)). `CCF_SYSTEM_ZSTD=ON` links the distribution's libzstd instead of the vendored copy.
+  2009; `CCF_MARCH` overrides it); aarch64 uses the default. On byte-plane tables `x86-64-v3` decodes 7% and
+  `-march=native` (AVX-512 here) 20% faster than the baseline. The wheel ships the baseline only, because one library
+  that runs everywhere is worth more than 7%, and a runtime-dispatched second copy is more code than a user who wants
+  the last 20% needs: `CCF_MARCH=native pip install --no-binary ccftable ccftable` builds it. `CCF_SYSTEM_ZSTD=ON`
+  links the distribution's libzstd instead of the vendored copy.
+- The library is linked statically against libstdc++ and exports only the sixteen `ccf_` functions (a version script),
+  so the wheel depends on libc alone and cannot clash with the application's zstd.
 - Tier 1 (tested, wheels): manylinux x86_64, manylinux aarch64, macOS arm64. Tier 2 (built when CI is green): Windows
   x64, which needs `always_inline` and the unroll pragma behind macros.
 - Releases by cibuildwheel; PyPI by trusted publishing from CI, TestPyPI first. Semantic versions for the package and the

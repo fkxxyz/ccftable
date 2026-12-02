@@ -20,6 +20,8 @@ set(CCF_OPT -O3 -funroll-loops -ftree-vectorize)
 option(CCF_SANITIZE "build with AddressSanitizer and UBSan" OFF)
 option(CCF_SYSTEM_ZSTD "link the system libzstd instead of the vendored copy (for distribution packages)" OFF)
 set(CCF_MARCH "x86-64-v2" CACHE STRING "the -march of x86-64 builds (a wheel needs the baseline)")
+set(CCF_INSTALL_LIBDIR "lib" CACHE STRING "where the library is installed")
+set(CCF_INSTALL_INCLUDEDIR "include" CACHE STRING "where ccf.h is installed")
 option(CCF_TESTS "build the C++ tests" ON)
 
 # One pinned zstd, built in: the library has no runtime dependency. A distribution package may link its own.
@@ -37,7 +39,8 @@ else()
   endif()
   add_library(ccf_zstd OBJECT ${ZSTD_SOURCES})
   target_include_directories(ccf_zstd PUBLIC third_party/zstd/lib)
-  target_compile_definitions(ccf_zstd PRIVATE ZSTD_MULTITHREAD=0 ${ZSTD_NO_ASM})
+  target_compile_definitions(ccf_zstd PRIVATE ZSTD_MULTITHREAD=0 ${ZSTD_NO_ASM}
+    ZSTDLIB_VISIBILITY= ZSTDERRORLIB_VISIBILITY=)
   set_target_properties(ccf_zstd PROPERTIES C_VISIBILITY_PRESET hidden)
 endif()
 
@@ -68,6 +71,7 @@ foreach(area ${CCF_AREAS})
 endforeach()
 
 # The shared library exports only the `ccf_` C functions (hidden visibility elsewhere).
+# zstd.h marks its API visible by itself; the macros above empty that so only the `ccf_` functions are exported.
 add_library(ccf SHARED ${CCF_OBJECTS})
 if(CCF_SYSTEM_ZSTD)
   target_link_libraries(ccf PRIVATE ccf_zstd)
@@ -78,7 +82,14 @@ target_include_directories(ccf PUBLIC include)
 set_target_properties(ccf PROPERTIES OUTPUT_NAME ccf LINKER_LANGUAGE CXX)
 if(CCF_SANITIZE)
   target_link_options(ccf PRIVATE -fsanitize=address,undefined)
+elseif(UNIX AND NOT APPLE)
+  # The only runtime dependency left is libc: a wheel must not depend on the build machine's libstdc++.
+  target_link_options(ccf PRIVATE -static-libstdc++ -static-libgcc -Wl,--version-script=${CMAKE_CURRENT_SOURCE_DIR}/ccf.map)
 endif()
+
+# Installed beside the Python package (the wheel's layout); a distribution package overrides the destinations.
+install(TARGETS ccf LIBRARY DESTINATION ${CCF_INSTALL_LIBDIR} RUNTIME DESTINATION ${CCF_INSTALL_LIBDIR})
+install(FILES include/ccf.h DESTINATION ${CCF_INSTALL_INCLUDEDIR})
 
 if(CCF_TESTS)
   enable_testing()

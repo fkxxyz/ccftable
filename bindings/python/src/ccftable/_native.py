@@ -12,11 +12,11 @@ import cffi
 _HEADER = Path(__file__).with_name("ccf.h")
 
 
-def _find_header() -> Path:
-    for candidate in (_HEADER, Path(__file__).resolve().parents[4] / "core" / "include" / "ccf.h"):
-        if candidate.exists():
-            return candidate
-    raise FileNotFoundError("ccf.h")
+def _header_text() -> str:
+    """The header beside this module (an installed package) or in the source tree's `core/include` (a checkout)."""
+    if _HEADER.exists():
+        return _HEADER.read_text()
+    return (Path(__file__).resolve().parents[4] / "core" / "include" / "ccf.h").read_text()
 
 
 def _cdef(text: str) -> str:
@@ -37,7 +37,7 @@ def _library_path() -> str:
 
 
 ffi = cffi.FFI()
-ffi.cdef(_cdef(_find_header().read_text()))
+ffi.cdef(_cdef(_header_text()))
 lib = ffi.dlopen(_library_path())
 
 if lib.ccf_abi_version() != 1:
