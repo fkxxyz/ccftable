@@ -63,7 +63,8 @@ three blob lengths.
 | model | empty when no column is coded by a `tans.*` word, else one zstd frame whose content is the model ([tans.md](tans.md)); it MUST declare its content size, at most 4 MiB |
 | metadata | uncompressed, described below |
 
-Every zstd frame in a file MUST be a single complete frame with no dictionary and a window of at most 2^23 bytes,
+Every zstd frame in a file MUST be a single complete frame with no dictionary and a window of at most 2^23 bytes (a single-segment frame has no window descriptor; its declared content size is bounded by
+the limit of its blob or the size bound of its column),
 followed by no bytes within its blob or its `length`. A reader MUST refuse a frame whose declared content size is
 missing, over the limit, or not what decompression yields, and MUST NOT decompress into a buffer larger than the
 declared size. The declaration and model frames SHOULD carry the content checksum and a reader verifies it when present.
@@ -144,6 +145,9 @@ with no index column MUST be refused.
 
 **Columns.** A read names the columns it wants. A column that a wanted column is anchored on, or reads as a feature, is
 decoded as well and not returned.
+
+A reader checks the frames it decodes: a frame of a column that is neither wanted nor read by a wanted column is not
+checked by a read, and a verification decodes every frame.
 
 **Parallelism** is the reader's choice and never part of the file: frames are independent.
 

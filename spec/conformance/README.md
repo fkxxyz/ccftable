@@ -1,9 +1,9 @@
 # Conformance corpus
 
-**Status: draft.** These files were made by re-wrapping the frames of the reference codec in the layout of
-[format.md](../format.md); the core written in M1 regenerates them and the corpus is then frozen (files are appended and
-never rewritten). An independent reader written from `format.md` and `declaration.md` alone decodes every `planes` and
-`step` column here and refuses every mutation listed in its test.
+**Status: frozen at layout 1.** The files were written by `tools/corpus/make.py` from the cases in `tools/corpus/cases.py`
+with libccf, and an independent reader written from the spec alone (`tools/second_reader/`) decodes every one and refuses
+every mutation of its tests. A file is appended when the format gains a case and is never rewritten: an implementation
+that decodes these files to these digests reads the format.
 
 Each case is `NAME.ccf` and `NAME.json`. The sidecar states what a correct reader must find:
 
@@ -23,6 +23,7 @@ Each case is `NAME.ccf` and `NAME.json`. The sidecar states what a correct reade
 | `bars-gaps` | `planes` | gaps: the index column is planes, not a step frame |
 | `int-widths` | `planes` | every integer width and signedness with extreme values, and an arithmetic progression |
 | `int-grids` | `planes` | fixed grids 0, 2, 8, 12 and per-chunk grids that differ between chunks |
+| `int-extremes` | `planes` | stored integers near 2^50 on grids 9 and 12, and a column alternating between the extremes of `i64` so that every anchored step wraps |
 | `bits` | `planes` | zeros of both signs, infinities, NaN, a subnormal and the largest double |
 | `anchors` | `planes` | every anchor shape over five chunks of 256 rows |
 | `ordinal-index` | `planes` | an ordinal index column with repeated values |

@@ -1,6 +1,6 @@
 # Design
 
-**Status: approved target design (2026-12-02); no code has landed.** The format itself is `spec/`; this document is the
+**Status: the core and a test binding are implemented (2026-12-02); the Python package, wheels, hardening and release remain ([roadmap.md](roadmap.md)).** The format itself is `spec/`; this document is the
 architecture of what implements it and how it is built, tested and shipped.
 
 ## Layers
@@ -20,17 +20,21 @@ Dependencies point one way: `spec/` ← `core/` ← `bindings/` (Python first). 
 core/include/ccf.h        the only public header: a C subset that cffi can parse
 core/src/container/       header, index, section, metadata, CRC, every check of untrusted input
 core/src/schema/          the vocabulary table, wire and JSON forms of a schema, combination rules
-core/src/codec/           value, predict (anchor, book), code (planes, tans), features, frames
-core/src/engine/          read planning, parallel decode, encode (model pass, frame pass, read-back)
+core/src/codec/           value, predict (anchor, book), code (planes, tans), features, frames, the model
+core/src/engine/          open (the layers' joint checks), range selection, batched parallel read, verify, encode
 core/src/api.cpp          extern "C" wrappers only
-core/third_party/zstd/    a pinned zstd release, BSD licensed, built into the library
+core/third_party/zstd/    a pinned zstd release (1.6.0), BSD licensed, built into the library
 ```
+
+Each directory is an object library of its own, so a test links only the layers it needs. The codec knows no container and
+no threads; the engine plans (which chunks, which columns a wanted column drags in) and schedules.
 
 ### The vocabulary is one table
 
-A row is the only statement of a word: slot, name, summary, typed parameters (name, type, range, default, required), the
-`requires` it states about other slots, the stored and value types, the two conversions between parameters and the
-runtime column (`apply`, `emit`), and the kernel. Everything else derives from it:
+A row (`core/src/schema/vocabulary.cpp`) is the only statement of a word: slot, name, summary, typed parameters (type,
+ranges, default, required, alias such as `grid: "block"`, whether a column reference may name the column itself), its
+`rules` as data (a `when` test and one `then` test, with the spec's rule number), the stored and value types, and the
+two conversions between parameters and the runtime column: `apply` and `emit`. Everything else derives from it:
 
 - the wire parse and write of a declaration, one generic routine that applies ranges, defaults and the refusal of
   unknown parameters;
@@ -45,31 +49,40 @@ one kernel, one sentence in the spec and one generated conformance file; it edit
 
 ### Public ABI
 
-About twelve functions over fixed structures that never grow with a word:
+Sixteen functions over fixed structures that never grow with a word (`core/include/ccf.h` is the contract):
 
 ```
-ccf_abi_version  ccf_vocabulary  ccf_schema_normalize  ccf_encode
-ccf_open  ccf_close  ccf_file_info  ccf_file_column  ccf_file_schema  ccf_file_metadata
+ccf_abi_version  ccf_last_error  ccf_free
+ccf_vocabulary  ccf_schema_normalize  ccf_encode
+ccf_open  ccf_close  ccf_file_info  ccf_file_column  ccf_file_schema  ccf_file_metadata_count  ccf_file_metadata
 ccf_range_rows  ccf_read  ccf_verify
 ```
 
-`ccf_open` parses and checks without decompressing a frame and does not copy: the caller keeps the bytes alive.
-`ccf_read` takes a batch of items (file, columns, index range, destinations) so one pool decodes the chunks of many
-files straight into caller memory. A destination is a base pointer, a row stride and slots (column, offset, type, an
-integer multiplier); a binding derives it from a numpy structured dtype. The core keeps a small bounded cache of parsed
-declarations keyed by their hash, because a store opens thousands of files with a handful of declarations. Calls hold no
-global state a caller can see and may run concurrently.
+Every function returns a status (0 or a count; negative is one of the three error classes of the spec, a wrong call, or
+an internal failure) and `ccf_last_error` gives the calling thread's message. `ccf_open` parses and checks without
+decompressing a frame and does not copy: the caller keeps the bytes alive. A handle is immutable, so any number of
+threads may use one.
+
+`ccf_read` takes a batch of items (file, row range, sinks), so one pool decodes the chunks of many files straight into
+caller memory. A sink is a base pointer, a row stride and slots (column, offset, type, an integer multiplier): one sink
+of a numpy structured array with a slot a field, or one sink an array for plain columns. An integer slot type receives the
+stored integer (refused when it does not fit), `F64` the value the word states. A write takes the same two readings:
+integer arrays are stored integers, `F64` arrays are values. A range of the index column is resolved to rows by
+`ccf_range_rows`, in the index column's own unit. `workers` 0 means the number of cores, at most 8.
 
 ### Schema form
 
 A schema crosses the ABI as JSON, the same text a person reads in `describe` and a document quotes. The core has a
-small strict reader (integers, strings, arrays, objects; no floats, no duplicate keys, bounded depth). The `predict`
-slot defaults to `none` and `code` to `planes`; `grid` takes an integer or `"block"`.
+small strict reader (integers, strings, arrays, objects, booleans; no floats, no duplicate keys, bounded depth). The
+`predict` slot defaults to `none` and `code` to `planes`, flags are `true`/`false`, `grid` takes an integer or `"block"`,
+a default parameter is omitted on output, and a feature of the column itself omits `source`. `ccf_schema_normalize` turns
+any accepted text into the canonical one.
 
 ```json
 {"index": "ts", "columns": [
   {"name": "ts",   "value": {"word": "instant", "unit": "ms"},
-                    "predict": {"word": "anchor", "of": "ts"}},
+                    "predict": {"word": "anchor", "of": "ts"},
+                    "code": {"word": "planes", "zigzag": true}},
   {"name": "open", "value": {"word": "int", "bytes": 8, "signed": true, "grid": "block"}},
   {"name": "high", "value": {"word": "int", "bytes": 8, "signed": true, "grid": "block"},
                     "predict": {"word": "anchor", "of": "open", "kind": "max", "other": "close", "lag": 0}}]}
@@ -116,9 +129,11 @@ docs/            design.md  guide/
 
 - CMake and scikit-build-core, `wheel.py-api = "py3"`: a wheel tagged `py3-none-<platform>` per platform, the same for
   every Python, because the library is loaded with cffi and touches no Python ABI.
-- C++20, hidden symbols, little-endian only (a `static_assert`). x86-64 builds target `-march=x86-64-v2`
-  (SSE4.2 and POPCNT, CPUs from 2009); aarch64 uses the default. A runtime-dispatched wider decode is added only on a
-  measured gain.
+- C++20, hidden symbols, little-endian only (a `static_assert`), `-O3 -funroll-loops -ffp-contract=off` (a stored value
+  must not depend on a fused multiply-add). x86-64 builds default to `-march=x86-64-v2` (SSE4.2 and POPCNT, CPUs from
+  2009; `CCF_MARCH` overrides it); aarch64 uses the default. The baseline decodes about 15 to 20% slower than
+  `-march=native` on byte-plane tables, so a runtime-dispatched wider decode or a source build is chosen on a measured
+  gain ([roadmap.md](roadmap.md)). `CCF_SYSTEM_ZSTD=ON` links the distribution's libzstd instead of the vendored copy.
 - Tier 1 (tested, wheels): manylinux x86_64, manylinux aarch64, macOS arm64. Tier 2 (built when CI is green): Windows
   x64, which needs `always_inline` and the unroll pragma behind macros.
 - Releases by cibuildwheel; PyPI by trusted publishing from CI, TestPyPI first. Semantic versions for the package and the

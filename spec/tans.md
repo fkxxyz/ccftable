@@ -109,7 +109,7 @@ Here `base` is the anchor of the row:
 not a book, and a lane with at least one step whose first row is `low`: the anchor `A(low - lag)` if that index is not
 negative; otherwise (only `low = 0`, `lag = 1`) the same expression at the last row of the previous chunk, or at row 0
 of this chunk when this is the first chunk of the file. For an own anchor `A` is the column itself, so `lane_base[l]` is
-the stored integer just before the lane. It is 0 for an empty lane, an absolute column and a book. It does not include
+the stored integer just before the lane. It is 0 for an empty lane, an absolute column, a book and an anchor of `lag` 0 (which reads no `lane_base`). It does not include
 `bias`.
 
 **Writer side** (informative). For an anchored non-book column, with `anchor` the base as above plus `bias`:

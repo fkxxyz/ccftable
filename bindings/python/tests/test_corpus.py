@@ -51,3 +51,10 @@ def test_frozen_file_decodes(name):
 def test_case_round_trips(case):
     sidecar = json.loads((CORPUS / f"{case['name']}.json").read_text())
     check(ccftable.write(case["schema"], case["columns"], case["chunk_rows"], case["metadata"]), sidecar)
+
+
+def test_vocabulary_reference_is_fresh():
+    import subprocess
+
+    done = subprocess.run([sys.executable, str(ROOT / "tools" / "gen_vocabulary.py"), "--check"], capture_output=True, text=True)
+    assert done.returncode == 0, done.stderr
