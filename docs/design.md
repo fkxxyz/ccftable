@@ -49,13 +49,13 @@ one kernel, one sentence in the spec and one generated conformance file; it edit
 
 ### Public ABI
 
-Sixteen functions over fixed structures that never grow with a word (`core/include/ccf.h` is the contract):
+Seventeen functions over fixed structures that never grow with a word (`core/include/ccf.h` is the contract):
 
 ```
 ccf_abi_version  ccf_last_error  ccf_free
 ccf_vocabulary  ccf_schema_normalize  ccf_encode
 ccf_open  ccf_close  ccf_file_info  ccf_file_column  ccf_file_schema  ccf_file_metadata_count  ccf_file_metadata
-ccf_range_rows  ccf_read  ccf_verify
+ccf_file_index_range  ccf_range_rows  ccf_read  ccf_verify
 ```
 
 Every function returns a status (0 or a count; negative is one of the three error classes of the spec, a wrong call, or
@@ -99,6 +99,7 @@ archives are many files.
 f = ccftable.open(path)                    # mmap, lazy: schema, rows, chunks, index_name, metadata, columns, nbytes
 f.read(columns=None, start=0, stop=None, *, stored=False, out=None, workers=None)   # a dict of arrays
 f.range_rows(lo, hi)                       # (start, stop) of the rows whose index value is in [lo, hi)
+f.index_range                              # (first, last) value of the index column, or None; nothing is decoded
 f.verify()
 ccftable.read_many([Request(f, columns, start, stop, stored, out), ...])     # one pool for many files
 ccftable.write(path, schema, table, chunk_rows=0, metadata=None)  # atomic; dumps(...) returns the bytes
@@ -147,7 +148,7 @@ docs/            design.md  guide/
   that runs everywhere is worth more than 7%, and a runtime-dispatched second copy is more code than a user who wants
   the last 20% needs: `CCF_MARCH=native pip install --no-binary ccftable ccftable` builds it. `CCF_SYSTEM_ZSTD=ON`
   links the distribution's libzstd instead of the vendored copy.
-- The library is linked statically against libstdc++ and exports only the sixteen `ccf_` functions (a version script),
+- The library is linked statically against libstdc++ and exports only the seventeen `ccf_` functions (a version script),
   so the wheel depends on libc alone and cannot clash with the application's zstd.
 - Tier 1 (tested, wheels): manylinux x86_64, manylinux aarch64, macOS arm64. Tier 2 (built when CI is green): Windows
   x64 with MSVC, whose constructs (`always_inline`, the export attribute, GCC pragmas) sit behind macros in

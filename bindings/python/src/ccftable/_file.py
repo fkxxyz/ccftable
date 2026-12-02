@@ -53,6 +53,10 @@ class File:
             })
         self.names = [c["name"] for c in self.columns]
         self.index_name = None if info.index_column < 0 else self.names[info.index_column]
+        first, last = ffi.new("int64_t *"), ffi.new("int64_t *")
+        #: The first and the last value of the index column, from the file's index: nothing is decoded. None when the
+        #: file has no index column or no rows.
+        self.index_range = (first[0], last[0]) if check(lib.ccf_file_index_range(self._handle, first, last)) else None
         self.metadata = {}
         for i in range(check(lib.ccf_file_metadata_count(self._handle))):
             entry = ffi.new("ccf_entry *")

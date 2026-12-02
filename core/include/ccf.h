@@ -122,6 +122,10 @@ int64_t ccf_file_schema(const ccf_file *file, char *out, int64_t capacity);
 int32_t ccf_file_metadata_count(const ccf_file *file);
 int32_t ccf_file_metadata(const ccf_file *file, int32_t index, ccf_entry *out); /* valid until ccf_close */
 
+/* The first value of the index column in the first row and the last value in the last row, from the index alone (nothing is
+ * decoded). Returns 1 and sets both, or 0 when the file has no index column or no rows. */
+int32_t ccf_file_index_range(const ccf_file *file, int64_t *first, int64_t *last);
+
 /* The first row and the number of rows whose index value v satisfies start <= v < stop. */
 int32_t ccf_range_rows(ccf_file *file, int64_t start, int64_t stop, int64_t *first_row, int64_t *rows);
 

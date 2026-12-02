@@ -203,6 +203,20 @@ CCF_EXPORT int32_t ccf_file_metadata(const ccf_file *file, int32_t index, ccf_en
     }));
 }
 
+CCF_EXPORT int32_t ccf_file_index_range(const ccf_file *file, int64_t *first, int64_t *last)
+{
+    return int32_t(guarded([&] {
+        const ccf::File &f = file_of(file);
+        if (first == nullptr || last == nullptr)
+            bad_call("no output");
+        if (f.view.index_column < 0 || f.view.bounds.empty())
+            return int64_t(0);
+        *first = f.view.bounds.front().first;
+        *last = f.view.bounds.back().last;
+        return int64_t(1);
+    }));
+}
+
 CCF_EXPORT int32_t ccf_range_rows(ccf_file *file, int64_t start, int64_t stop, int64_t *first_row, int64_t *rows)
 {
     return int32_t(guarded([&] {

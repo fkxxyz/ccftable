@@ -29,6 +29,7 @@ def test_ohlcv_round_trips_by_name_and_range(tmp_path):
     f = ccftable.open(path)
     assert f.rows == 5000 and f.chunks == 5 and f.index_name == "timestamp" and f.metadata == {"note": b"hello"}
     assert not list(tmp_path.glob("*.tmp"))
+    assert f.index_range == (int(table["timestamp"][0]), int(table["timestamp"][-1]))
     got = f.read()
     for name, values in table.items():
         np.testing.assert_array_equal(got[name], values)
@@ -79,7 +80,7 @@ def test_empty_table_and_mmap(tmp_path):
     path = tmp_path / "empty.ccf"
     ccftable.write(path, schema, {"a": np.zeros(0, "i8")})
     f = ccftable.open(path)
-    assert f.rows == 0 and len(f.read()["a"]) == 0
+    assert f.rows == 0 and len(f.read()["a"]) == 0 and f.index_range is None
     assert isinstance(f._source, mmap.mmap)
 
 
