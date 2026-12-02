@@ -1,5 +1,5 @@
 {
- "note": "bars with gaps: the index column is planes, not a step frame",
+ "note": "gaps: the index column is planes, not a step frame",
  "rows": 700,
  "chunk_rows": 256,
  "chunks": 3,

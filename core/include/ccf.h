@@ -33,12 +33,6 @@ enum {
     CCF_F64 = 9
 };
 
-/* What a destination slot receives of a column. */
-enum {
-    CCF_STORED = 1, /* the stored integer, converted to `type` (an integer type); refused if it does not fit */
-    CCF_VALUE = 2   /* the value the word states: int -> F64 (stored / 10^grid), bits -> F64, instant and ordinal -> I64 */
-};
-
 typedef struct ccf_file ccf_file;
 
 typedef struct ccf_info {
@@ -62,14 +56,16 @@ typedef struct ccf_column_info {
     int32_t reserved;
 } ccf_column_info;
 
-/* One destination: where a column's rows go, and as what. The row `r` of the column is written at
- * `base + r * stride + offset`. `multiplier` multiplies a stored integer or an i64 value before it is written (an
- * instant counted in milliseconds becoming microseconds); 1 for none. */
+/* One destination slot: where a column's rows go, and as what. Row `r` of the column is written at
+ * `base + r * stride + offset` as `type`: an integer type receives the stored integer (refused when it does not fit),
+ * CCF_F64 receives the value the word states (an `int` column's stored integer divided by 10^grid, a `bits` column's
+ * pattern read as a double; an `instant` or `ordinal` column has no float form). CCF_U64 is not a destination type.
+ * `multiplier` multiplies a CCF_I64 stored integer before it is written (an instant counted in milliseconds becoming
+ * microseconds); it is 1 for every other type. */
 typedef struct ccf_slot {
     int32_t column;
-    int32_t offset;
-    int32_t type;       /* CCF_I8 .. CCF_F64 */
-    int32_t as;         /* CCF_STORED or CCF_VALUE */
+    int32_t type;
+    int64_t offset;
     int64_t multiplier;
 } ccf_slot;
 
@@ -84,6 +80,9 @@ typedef struct ccf_read_item {
     int32_t reserved;
 } ccf_read_item;
 
+/* One column of a table to write. An integer type gives the stored integers as they are (an `int` column's integers on
+ * its fixed grid, an `instant`'s count, a `bits` column's patterns); CCF_F64 gives the values (an `int` column on a grid
+ * the writer finds, or a `bits` column's doubles). A column whose grid is per chunk needs CCF_F64. */
 typedef struct ccf_input {
     const char *name;   /* the schema's column of this name */
     const void *data;
@@ -115,7 +114,7 @@ int32_t ccf_file_metadata_count(const ccf_file *file);
 int32_t ccf_file_metadata(const ccf_file *file, int32_t index, ccf_entry *out); /* valid until ccf_close */
 
 /* The first row and the number of rows whose index value v satisfies start <= v < stop. */
-int32_t ccf_range_rows(ccf_file *file, int64_t start, int64_t stop, int64_t *first_row, int64_t *rows, int32_t workers);
+int32_t ccf_range_rows(ccf_file *file, int64_t start, int64_t stop, int64_t *first_row, int64_t *rows);
 
 /* Decodes a batch: one pool of `workers` threads (0: the number of cores) decodes the chunks of every item. */
 int32_t ccf_read(const ccf_read_item *items, int32_t count, int32_t workers);

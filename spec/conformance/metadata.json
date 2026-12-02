@@ -1,5 +1,5 @@
 {
- "note": "metadata entries: a coverage range, vendor facts and an interval, as keys",
+ "note": "metadata entries: a coverage range, a blob of facts and an interval",
  "rows": 50,
  "chunk_rows": 131072,
  "chunks": 1,

@@ -1,5 +1,5 @@
 {
- "note": "every integer width and signedness with extreme values, and an arithmetic progression (step frame)",
+ "note": "every integer width and signedness with extreme values, and an arithmetic progression",
  "rows": 400,
  "chunk_rows": 200,
  "chunks": 2,

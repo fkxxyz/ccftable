@@ -1,91 +1,98 @@
 [
  {
   "name": "bars-contiguous",
-  "bytes": 2095,
+  "bytes": 2032,
   "coders": [
    "planes"
   ]
  },
  {
   "name": "bars-chunks",
-  "bytes": 7440,
+  "bytes": 7267,
   "coders": [
    "planes"
   ]
  },
  {
   "name": "bars-gaps",
-  "bytes": 4850,
+  "bytes": 4743,
   "coders": [
    "planes"
   ]
  },
  {
   "name": "int-widths",
-  "bytes": 8754,
+  "bytes": 8743,
   "coders": [
    "planes"
   ]
  },
  {
   "name": "int-grids",
-  "bytes": 10626,
+  "bytes": 10617,
+  "coders": [
+   "planes"
+  ]
+ },
+ {
+  "name": "int-extremes",
+  "bytes": 4569,
   "coders": [
    "planes"
   ]
  },
  {
   "name": "bits",
-  "bytes": 6274,
+  "bytes": 6273,
   "coders": [
    "planes"
   ]
  },
  {
   "name": "anchors",
-  "bytes": 13787,
+  "bytes": 13718,
   "coders": [
    "planes"
   ]
  },
  {
   "name": "ordinal-index",
-  "bytes": 901,
+  "bytes": 895,
   "coders": [
    "planes"
   ]
  },
  {
   "name": "empty",
-  "bytes": 186,
+  "bytes": 150,
   "coders": [
    "planes"
   ]
  },
  {
   "name": "metadata",
-  "bytes": 407,
+  "bytes": 405,
   "coders": [
    "planes"
   ]
  },
  {
   "name": "index-second",
-  "bytes": 1131,
+  "bytes": 1128,
   "coders": [
    "planes"
   ]
  },
  {
   "name": "no-index",
-  "bytes": 703,
+  "bytes": 701,
   "coders": [
    "planes"
   ]
  },
  {
   "name": "tans-size-class",
-  "bytes": 4227,
+  "bytes": 4222,
   "coders": [
    "planes",
    "tans.size-class"
@@ -93,7 +100,7 @@
  },
  {
   "name": "tans-rank",
-  "bytes": 3512,
+  "bytes": 3509,
   "coders": [
    "planes",
    "tans.rank"
@@ -101,7 +108,7 @@
  },
  {
   "name": "tans-direct",
-  "bytes": 3281,
+  "bytes": 3279,
   "coders": [
    "planes",
    "tans.direct"
@@ -109,7 +116,7 @@
  },
  {
   "name": "tans-book",
-  "bytes": 4148,
+  "bytes": 4144,
   "coders": [
    "planes",
    "tans.size-class"
@@ -117,7 +124,7 @@
  },
  {
   "name": "tans-anchored",
-  "bytes": 4491,
+  "bytes": 4488,
   "coders": [
    "planes",
    "tans.size-class"

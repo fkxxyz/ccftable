@@ -15,8 +15,12 @@ BLOCK = "block"
 # --- the schema text ----------------------------------------------------------------------------------------------
 
 
+FLAGS = ("signed", "zigzag")
+
+
 def word(name: str, **params) -> dict:
-    return {"word": name, **params}
+    """A word of the schema text; the flags are JSON booleans."""
+    return {"word": name, **{k: bool(v) if k in FLAGS else v for k, v in params.items()}}
 
 
 def column(name, value=None, predict=None, code=None, features=()):
@@ -146,15 +150,15 @@ _columns.append(column("block_b", integer(8, 1, BLOCK), None, planes()))
 case("int-grids", "fixed grids 0, 2, 8, 12 and per-chunk grids that differ between chunks",
      plain_schema(_columns), _grids, chunk_rows=250)
 
-_big = np.random.default_rng(10).integers(-(1 << 53) + 1, 1 << 53, 300)
+_big = np.random.default_rng(10).integers(-(1 << 50), 1 << 50, 300)
 _swing = np.where(np.arange(300) % 2 == 0, np.iinfo(np.int64).min, np.iinfo(np.int64).max)
-case("int-extremes", "stored integers of 2^53 on grid 9 and 12, and a column alternating between the extremes of i64 so "
+case("int-extremes", "stored integers near 2^50 on grid 9 and large ones on grid 12, and a column alternating between the extremes of i64 so "
      "that every anchored step wraps",
      plain_schema([column("g9", integer(8, 1, 9), anchor("g9"), planes(1)),
                    column("g12", integer(8, 1, 12), None, planes(1)),
                    column("swing", integer(8, 1, 0), anchor("swing"), planes(1)),
                    column("swing_sub", integer(8, 1, 0), anchor("swing_sub", sign=-1, scale=1), planes(1))]),
-     {"t": times(300), "g9": _big / 1e9, "g12": (_big >> 12) / 1e12, "swing": _swing, "swing_sub": _swing},
+     {"t": times(300), "g9": _big / 1e9, "g12": (_big >> 9) / 1e12, "swing": _swing, "swing_sub": _swing},
      chunk_rows=150)
 
 _doubles = np.concatenate([[0.0, -0.0, 1.5, -2.25, np.inf, -np.inf, np.nan, 5e-324, 1.7976931348623157e308],

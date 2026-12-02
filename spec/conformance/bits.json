@@ -1,5 +1,5 @@
 {
- "note": "float64 bit patterns: zeros of both signs, infinities, NaN, a subnormal and the largest double",
+ "note": "zeros of both signs, infinities, NaN, a subnormal and the largest double",
  "rows": 400,
  "chunk_rows": 200,
  "chunks": 2,

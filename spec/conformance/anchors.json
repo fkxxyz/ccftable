@@ -1,5 +1,5 @@
 {
- "note": "every anchor shape over five chunks of 256 rows, planes-coded",
+ "note": "every anchor shape over five chunks of 256 rows",
  "rows": 1200,
  "chunk_rows": 256,
  "chunks": 5,

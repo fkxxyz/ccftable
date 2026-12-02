@@ -1,5 +1,5 @@
 {
- "note": "six bar columns, one chunk, contiguous minutes: the index column is a step frame",
+ "note": "six columns, one chunk, contiguous minutes: the index column is a step frame",
  "rows": 300,
  "chunk_rows": 131072,
  "chunks": 1,
