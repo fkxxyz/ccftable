@@ -7,11 +7,13 @@
 
 from __future__ import annotations
 
+import os
 import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "bindings" / "python" / "src"))
+if not os.environ.get("CCF_TEST_INSTALLED"):
+    sys.path.insert(0, str(ROOT / "bindings" / "python" / "src"))
 
 import ccftable  # noqa: E402
 

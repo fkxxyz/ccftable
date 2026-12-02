@@ -45,4 +45,5 @@ testpaths = ["bindings/python/tests"]
 build = "cp312-*"
 skip = "*-musllinux_*"
 test-requires = "pytest"
+test-environment = "CCF_TEST_INSTALLED=1"
 test-command = "python -m pytest {project}/bindings/python/tests -q"

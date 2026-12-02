@@ -9,7 +9,11 @@
 #include "engine/file.hpp"
 #include "schema/schema.hpp"
 
+#if defined(_WIN32)
+#define CCF_EXPORT extern "C" __declspec(dllexport)
+#else
 #define CCF_EXPORT extern "C" __attribute__((visibility("default")))
+#endif
 
 struct ccf_file
 {

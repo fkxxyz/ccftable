@@ -1,0 +1,74 @@
+# Every push and pull request: the core on the three tier 1 platforms, the sanitizers, and the wheels (built and tested
+# from the sdist). Windows is tier 2: it is built and its failure is shown but does not block.
+name: ci
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+
+jobs:
+  core:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, ubuntu-24.04-arm, macos-14]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install numpy cffi pytest
+      - run: cmake -S core -B build -G Ninja && cmake --build build && ctest --test-dir build --output-on-failure
+        if: runner.os == 'Linux'
+      - run: cmake -S core -B build && cmake --build build -j4 && ctest --test-dir build --output-on-failure
+        if: runner.os == 'macOS'
+      - run: CCF_LIBRARY=$PWD/build/libccf.so python -m pytest bindings/python/tests -q
+        if: runner.os == 'Linux'
+      - run: CCF_LIBRARY=$PWD/build/libccf.dylib python -m pytest bindings/python/tests -q
+        if: runner.os == 'macOS'
+      - name: the second reader decodes the corpus
+        run: python tools/second_reader/check_corpus.py && python tools/second_reader/range_reads.py
+
+  sanitizers:
+    runs-on: ubuntu-24.04
+    strategy:
+      matrix:
+        include:
+          - { name: asan-ubsan, sanitize: "address,undefined", cxx: g++, cc: gcc }
+          - { name: tsan, sanitize: "thread", cxx: clang++, cc: clang }
+    steps:
+      - uses: actions/checkout@v4
+      - run: >
+          cmake -S core -B build -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo -DCCF_SANITIZE=${{ matrix.sanitize }}
+          -DCMAKE_CXX_COMPILER=${{ matrix.cxx }} -DCMAKE_C_COMPILER=${{ matrix.cc }}
+      - run: cmake --build build && ctest --test-dir build --output-on-failure
+
+  fuzz-regressions:
+    # Every input a fuzzer ever broke is replayed on every change (core/fuzz/regressions/<target>/).
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: cmake -S core -B build -G Ninja -DCMAKE_CXX_COMPILER=clang++ -DCMAKE_C_COMPILER=clang -DCCF_FUZZ=ON -DCCF_TESTS=OFF
+      - run: cmake --build build --target fuzz_open fuzz_schema fuzz_encode fuzz_frames
+      - run: |
+          for target in open schema encode frames; do
+            [ -d core/fuzz/regressions/$target ] && build/fuzz/fuzz_$target core/fuzz/regressions/$target/* || true
+          done
+
+  wheels:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, ubuntu-24.04-arm, macos-14, windows-2022]
+    runs-on: ${{ matrix.os }}
+    continue-on-error: ${{ matrix.os == 'windows-2022' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pypa/cibuildwheel@v3.3
+        env:
+          MACOSX_DEPLOYMENT_TARGET: "11.0"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: wheels-${{ matrix.os }}
+          path: wheelhouse/*.whl

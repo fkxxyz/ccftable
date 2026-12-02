@@ -1,0 +1,11 @@
+# libFuzzer targets (clang): cmake -DCMAKE_CXX_COMPILER=clang++ -DCCF_FUZZ=ON. Each links every area, instrumented.
+foreach(target fuzz_open fuzz_schema fuzz_encode fuzz_frames)
+  add_executable(${target} ${target}.cpp)
+  target_include_directories(${target} PRIVATE ${CMAKE_SOURCE_DIR}/include ${CMAKE_SOURCE_DIR}/third_party/zstd/lib)
+  foreach(area ${CCF_AREAS})
+    target_sources(${target} PRIVATE $<TARGET_OBJECTS:ccf_${area}>)
+  endforeach()
+  target_sources(${target} PRIVATE $<TARGET_OBJECTS:ccf_zstd>)
+  target_compile_options(${target} PRIVATE -fsanitize=fuzzer,${CCF_SANITIZE})
+  target_link_options(${target} PRIVATE -fsanitize=fuzzer,${CCF_SANITIZE})
+endforeach()

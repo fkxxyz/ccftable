@@ -92,7 +92,7 @@ int32_t decode_tans(const TansInput &in)
     }
     uint32_t unused = 0;
 
-    auto step = [&](int32_t l, int32_t j) __attribute__((always_inline))
+    auto step = [&](int32_t l, int32_t j) CCF_INLINE_LAMBDA
     {
         int32_t context = 0;
         if constexpr (EXTERNAL)

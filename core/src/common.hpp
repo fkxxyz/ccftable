@@ -19,12 +19,14 @@ static_assert(std::endian::native == std::endian::little, "the format is little-
 #define CCF_LIKELY(x) __builtin_expect(!!(x), 1)
 #define CCF_UNLIKELY(x) __builtin_expect(!!(x), 0)
 #define CCF_UNROLL(n) _Pragma(#n)
+#define CCF_INLINE_LAMBDA __attribute__((always_inline))
 #else
 #define CCF_INLINE inline
 #define CCF_NOINLINE
 #define CCF_LIKELY(x) (x)
 #define CCF_UNLIKELY(x) (x)
 #define CCF_UNROLL(n)
+#define CCF_INLINE_LAMBDA
 #endif
 
 namespace ccf

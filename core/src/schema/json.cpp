@@ -9,8 +9,8 @@ namespace ccf::schema
 const Json *Json::get(std::string_view key) const
 {
     for (const auto &member : members)
-        if (member.first == key)
-            return &member.second;
+        if (member.key == key)
+            return &member.value;
     return nullptr;
 }
 
@@ -84,7 +84,7 @@ class Parser
                 skip();
                 expect(':');
                 Json member = value(depth + 1);
-                v.members.emplace_back(std::move(key), std::move(member));
+                v.members.push_back({std::move(key), std::move(member)});
                 skip();
                 if (take('}'))
                     return v;

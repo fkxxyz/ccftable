@@ -6,7 +6,6 @@
 #include <cstdint>
 #include <string>
 #include <string_view>
-#include <utility>
 #include <vector>
 
 namespace ccf::schema
@@ -30,9 +29,16 @@ struct Json
     bool b = false;
     std::string s;
     std::vector<Json> items;
-    std::vector<std::pair<std::string, Json>> members;
+    struct Member; // defined below: a vector's element may be incomplete here, a pair's may not
+    std::vector<Member> members;
 
     const Json *get(std::string_view key) const;
+};
+
+struct Json::Member
+{
+    std::string key;
+    Json value;
 };
 
 Json parse_json(std::string_view text);

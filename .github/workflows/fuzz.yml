@@ -1,0 +1,40 @@
+# Nightly: each libFuzzer target runs for twenty minutes from the conformance corpus and its own saved corpus. A crash
+# fails the job and uploads the input; the fix commits it to core/fuzz/regressions/<target>/.
+name: fuzz
+
+on:
+  schedule:
+    - cron: "17 3 * * *"
+  workflow_dispatch:
+
+jobs:
+  fuzz:
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        target: [open, schema, encode, frames]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install numpy cffi zstandard
+      - run: cmake -S core -B build -G Ninja -DCMAKE_CXX_COMPILER=clang++ -DCMAKE_C_COMPILER=clang -DCCF_FUZZ=ON -DCCF_TESTS=OFF
+      - run: cmake --build build --target ccf fuzz_${{ matrix.target }}
+      - run: CCF_LIBRARY=$PWD/build/libccf.so python tools/fuzz_seeds.py seeds
+      - uses: actions/cache@v4
+        with:
+          path: corpus
+          key: fuzz-${{ matrix.target }}-${{ github.run_id }}
+          restore-keys: fuzz-${{ matrix.target }}-
+      - run: |
+          mkdir -p corpus
+          build/fuzz/fuzz_${{ matrix.target }} -max_total_time=1200 -rss_limit_mb=3072 -max_len=65536 corpus seeds/${{ matrix.target }}
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: crash-${{ matrix.target }}
+          path: |
+            crash-*
+            oom-*
+            timeout-*

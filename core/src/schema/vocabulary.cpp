@@ -7,7 +7,9 @@
 #include <cstring>
 
 // The rows name only the fields they state; the rest take their defaults.
+#if defined(__GNUC__) || defined(__clang__)
 #pragma GCC diagnostic ignored "-Wmissing-field-initializers"
+#endif
 
 namespace ccf::schema
 {

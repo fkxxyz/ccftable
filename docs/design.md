@@ -150,7 +150,9 @@ docs/            design.md  guide/
 - The library is linked statically against libstdc++ and exports only the sixteen `ccf_` functions (a version script),
   so the wheel depends on libc alone and cannot clash with the application's zstd.
 - Tier 1 (tested, wheels): manylinux x86_64, manylinux aarch64, macOS arm64. Tier 2 (built when CI is green): Windows
-  x64, which needs `always_inline` and the unroll pragma behind macros.
+  x64 with MSVC, whose constructs (`always_inline`, the export attribute, GCC pragmas) sit behind macros in
+  `core/src/common.hpp` and `api.cpp`, and whose flags have their own branch in `core/CMakeLists.txt`. No code of the
+  core uses POSIX calls; the Python package maps files with `mmap`, which exists on Windows.
 - Releases by cibuildwheel; PyPI by trusted publishing from CI, TestPyPI first. Semantic versions for the package and the
   ABI; the format has its own `version`.
 - Compiler-specific constructs live behind macros in one header; no application include path leaks into the core.
@@ -164,8 +166,17 @@ docs/            design.md  guide/
    the negative corpus.
 2. **Vocabulary-derived round trip**: every word, every parameter edge, every legal combination.
 3. **Negative corpus**: every malformed file is refused with its error class and never crashes.
-4. **AddressSanitizer and UBSan** over gates 1 to 3.
-5. **libFuzzer** targets for open, read and schema parsing, run nightly, seeded from gate 1.
+4. **Sanitizers**: AddressSanitizer with UBSan (gcc) and ThreadSanitizer (clang) over every C++ test (`-DCCF_SANITIZE=`).
+   `engine_test` reads every corpus file at several worker counts, in a batch, in windows and from eight threads at
+   once, and writes each back at 1, 2 and 8 workers: the bytes must not depend on the thread count and must equal the
+   corpus file.
+5. **libFuzzer** (clang, `-DCCF_FUZZ=ON`): `fuzz_open` (any bytes as a file: open, verify, read a window, select a
+   range; its mutator repairs the checksum and the lengths three times in four, or nothing behind them would run),
+   `fuzz_frames` (any bytes as the body of one frame, wrapped in a valid zstd frame and put in place of a chunk of a corpus
+   file, so every coder meets hostile input), `fuzz_schema` (any text: refused, or normalises to a fixed point), `fuzz_encode` (a schema and a table: refused,
+   or written, read back and opened). A call may refuse; it may not crash, run out of memory, or return the internal
+   status. Seeds come from gate 1 (`tools/fuzz_seeds.py`), nightly runs are in `.github/workflows/fuzz.yml`, and every
+   input that ever broke a target is kept in `core/fuzz/regressions/` and replayed by every CI run.
 6. **Size and speed budget** on `bench/`: no release is larger or slower than the one before beyond declared noise.
    A pull request records the numbers; a release is blocked by them. The benchmark compares against Pcodec, Parquet and
    Lastra, and prints a ratio only beside the absolute figures it came from.

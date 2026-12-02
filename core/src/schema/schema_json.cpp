@@ -41,9 +41,9 @@ void only_keys(const Json &object, std::initializer_list<const char *> keys, con
     {
         bool known = false;
         for (const char *key : keys)
-            known = known || member.first == key;
+            known = known || member.key == key;
         if (!known)
-            fail(where, "unknown key '" + member.first + "'");
+            fail(where, "unknown key '" + member.key + "'");
     }
 }
 
