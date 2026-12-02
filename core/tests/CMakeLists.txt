@@ -1,0 +1,18 @@
+# One line a test: ccf_test(<name> <area>...) builds tests/<name>.cpp against the object libraries of those areas (and
+# zstd). Keep the lines sorted.
+function(ccf_test name)
+  add_executable(${name} ${name}.cpp)
+  target_include_directories(${name} PRIVATE ${CMAKE_SOURCE_DIR}/src ${CMAKE_SOURCE_DIR}/include
+                             ${CMAKE_SOURCE_DIR}/third_party/zstd/lib)
+  target_compile_options(${name} PRIVATE -Wall -Wextra -Wno-unused-parameter)
+  foreach(area ${ARGN})
+    target_sources(${name} PRIVATE $<TARGET_OBJECTS:ccf_${area}>)
+  endforeach()
+  target_sources(${name} PRIVATE $<TARGET_OBJECTS:ccf_zstd>)
+  if(CCF_SANITIZE)
+    target_compile_options(${name} PRIVATE -fsanitize=address,undefined)
+    target_link_options(${name} PRIVATE -fsanitize=address,undefined)
+  endif()
+  add_test(NAME ${name} COMMAND ${name} WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}/..)
+endfunction()
+
