@@ -110,8 +110,9 @@ ccftable.infer(table, index=None)          # a schema that stores the table exac
 python -m ccftable info | verify | export | pack
 ```
 
-- `out=` takes a structured numpy array; each wanted column goes to the field of its name, whatever the field's offset,
-  integer or float64 type and the array's stride. Without `out` a column is a contiguous array of its own.
+- `out=` takes a structured numpy array, each wanted column going to the field of its name whatever the field's offset,
+  integer or float64 type and the array's stride, or a dict of contiguous arrays by column name (slices of one big array,
+  say). Without `out` a column is a contiguous array of its own.
 - An `int` word reads as `float64` (stored over 10^grid) and `stored=True` reads the stored integers; `ordinal` and
   `instant` read as `int64`. A table written from integer arrays holds stored integers, from `float64` arrays values.
 - Errors: `CcfError` (a `ValueError`) with `FormatError`, `SchemaError`, `DataError` (the classes of `spec/format.md`) and `ArgumentError`.

@@ -102,9 +102,10 @@ class File:
         """Rows [start, stop) of the named columns (all by default): a dict of arrays, one contiguous array a column.
 
         The arrays hold the values (`float64` for a `bits` column or an int column with a grid), or the stored integers
-        with `stored=True`. With `out`, a structured array with a field for every wanted column (any order, any layout, any
-        integer or float64 field types), the rows are written into it and it is returned. `workers` is the number of
-        threads; the default is the number of cores, at most 8."""
+        with `stored=True`. With `out`, the rows are written into it and it is returned: either a structured array with a
+        field for every wanted column (any order, any layout, any integer or float64 field types), or a dict of
+        contiguous arrays by column name (slices of larger arrays, say), whose columns are then the ones to read unless
+        `columns` says otherwise. `workers` is the number of threads; the default is the number of cores, at most 8."""
         return read_many([Request(self, columns, start, stop, stored, out)], workers)[0]
 
     def verify(self, workers: int | None = None) -> None:
@@ -127,7 +128,11 @@ def read_many(requests: Iterable[Request | File], workers: int | None = None) ->
     items, results, keep = ffi.new("ccf_read_item[]", len(requests)), [], []
     for item, request in zip(items, requests):
         file = request.file
-        wanted = file.names if request.columns is None else list(request.columns)
+        out = request.out
+        if request.columns is not None:
+            wanted = list(request.columns)
+        else:
+            wanted = list(out) if isinstance(out, Mapping) else file.names
         by_name = {c["name"]: i for i, c in enumerate(file.columns)}
         for name in wanted:
             if name not in by_name:
@@ -135,9 +140,12 @@ def read_many(requests: Iterable[Request | File], workers: int | None = None) ->
         start = request.start or 0
         stop = file.rows if request.stop is None else min(request.stop, file.rows)
         rows = max(0, stop - start)
-        out = request.out
-        if out is None:
-            arrays = {n: np.empty(rows, file.columns[by_name[n]]["stored" if request.stored else "value"]) for n in wanted}
+        if out is None or isinstance(out, Mapping):
+            given = out or {}
+            arrays = {n: given[n] if n in given else np.empty(rows, file.columns[by_name[n]]["stored" if request.stored else "value"]) for n in wanted}
+            for n in wanted:
+                if arrays[n].ndim != 1 or len(arrays[n]) < rows or not arrays[n].flags.c_contiguous:
+                    raise ValueError(f"out[{n!r}] must be a contiguous one-dimensional array of at least {rows} rows")
             sinks, slots = ffi.new("ccf_sink[]", len(wanted)), []
             for k, name in enumerate(wanted):
                 one = ffi.new("ccf_slot[]", 1)

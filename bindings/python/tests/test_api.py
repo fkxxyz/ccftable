@@ -170,3 +170,19 @@ def test_a_closed_file_is_released_and_refuses_reads(tmp_path):
         f.read()
     f.close()                                             # twice is fine
     assert f._source.closed
+
+
+def test_read_into_slices_of_larger_arrays():
+    table = bars(2000)
+    data = ccftable.dumps(presets.ohlcv(interval=60_000), table, chunk_rows=700)
+    files = [ccftable.File(data), ccftable.File(data)]
+    close, stamps = np.full(5000, -1.0), np.full(5000, -1, np.int64)
+    ccftable.read_many([
+        ccftable.Request(files[0], start=0, stop=2000, out={"close": close[100:2100], "timestamp": stamps[100:2100]}),
+        ccftable.Request(files[1], start=500, stop=1500, out={"close": close[3000:4000], "timestamp": stamps[3000:4000]}),
+    ])
+    np.testing.assert_array_equal(close[100:2100], table["close"])
+    np.testing.assert_array_equal(stamps[3000:4000], table["timestamp"][500:1500])
+    assert close[0] == -1 and close[2100] == -1 and close[4000] == -1       # nothing outside the slices is touched
+    with pytest.raises(ValueError, match="contiguous"):
+        files[0].read(out={"close": close[::2]})
