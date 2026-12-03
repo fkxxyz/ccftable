@@ -12,13 +12,13 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-24.04, ubuntu-24.04-arm, macos-14]
+        os: [ubuntu-24.04, ubuntu-24.04-arm, macos-15]
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: { python-version: "3.12" }
-      - run: pip install numpy cffi pytest
+      - run: pip install numpy cffi pytest zstandard
       - run: cmake -S core -B build -G Ninja && cmake --build build && ctest --test-dir build --output-on-failure
         if: runner.os == 'Linux'
       - name: the tests again with the decode loops capped at each copy (a CPU without AVX-512 runs v3 for v4)
@@ -38,6 +38,7 @@ jobs:
   sanitizers:
     runs-on: ubuntu-24.04
     strategy:
+      fail-fast: false
       matrix:
         include:
           - { name: asan-ubsan, sanitize: "address,undefined", cxx: g++, cc: gcc }
@@ -68,7 +69,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-24.04, ubuntu-24.04-arm, macos-14, windows-2022]
+        os: [ubuntu-24.04, ubuntu-24.04-arm, macos-15, windows-2022]
     runs-on: ${{ matrix.os }}
     continue-on-error: ${{ matrix.os == 'windows-2022' }}
     steps:

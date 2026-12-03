@@ -1,6 +1,6 @@
 /* libccf: the C ABI of the CCF stored-table format (spec/ in this repository).
  *
- * A C subset that cffi can parse: no macros in declarations, no inline code. Every function returns a status; 0 or a
+ * A C subset that cffi can parse: no macros in declarations but CCF_API (which the binding strips), no inline code. Every function returns a status; 0 or a
  * positive count is success, a negative number is a refusal and ccf_last_error() describes it. The message belongs to
  * the calling thread and is valid until its next call into the library.
  *
@@ -12,6 +12,14 @@
 #define CCF_H
 
 #include <stdint.h>
+
+/* Marks the functions the shared library exports. The library's own build defines CCF_BUILDING; a consumer defines
+ * nothing. Elsewhere than Windows the version script (core/ccf.map) says what is exported. */
+#if defined(_WIN32) && defined(CCF_BUILDING)
+#define CCF_API __declspec(dllexport)
+#else
+#define CCF_API
+#endif
 
 #ifdef __cplusplus
 extern "C" {
@@ -106,46 +114,46 @@ typedef struct ccf_entry {
     int64_t length;
 } ccf_entry;
 
-int32_t ccf_abi_version(void);
-const char *ccf_last_error(void);
+CCF_API int32_t ccf_abi_version(void);
+CCF_API const char *ccf_last_error(void);
 /* The newest instruction set the decode loops run on: "baseline", "v3" (x86-64-v3) or "v4" (AVX-512; only the byte-plane
  * pass has a v4 copy, the rest runs v3). The library picks the newest the CPU supports; the environment variable
  * CCF_ISA=baseline|v3|v4 caps the choice. Every copy gives the same bits. */
-const char *ccf_isa(void);
+CCF_API const char *ccf_isa(void);
 
 /* Text out of the library goes to the caller's buffer and returns the length it needs (excluding the terminator); a
  * buffer that is too small gets a truncated, terminated text, so call again with the returned size + 1. */
-int64_t ccf_vocabulary(char *out, int64_t capacity);
-int64_t ccf_schema_normalize(const char *json, int64_t length, char *out, int64_t capacity);
+CCF_API int64_t ccf_vocabulary(char *out, int64_t capacity);
+CCF_API int64_t ccf_schema_normalize(const char *json, int64_t length, char *out, int64_t capacity);
 
-int32_t ccf_open(const uint8_t *data, int64_t size, ccf_file **out);
-void ccf_close(ccf_file *file);
-int32_t ccf_file_info(const ccf_file *file, ccf_info *out);
-int32_t ccf_file_column(const ccf_file *file, int32_t index, ccf_column_info *out);
-int64_t ccf_file_schema(const ccf_file *file, char *out, int64_t capacity);
-int32_t ccf_file_metadata_count(const ccf_file *file);
-int32_t ccf_file_metadata(const ccf_file *file, int32_t index, ccf_entry *out); /* valid until ccf_close */
+CCF_API int32_t ccf_open(const uint8_t *data, int64_t size, ccf_file **out);
+CCF_API void ccf_close(ccf_file *file);
+CCF_API int32_t ccf_file_info(const ccf_file *file, ccf_info *out);
+CCF_API int32_t ccf_file_column(const ccf_file *file, int32_t index, ccf_column_info *out);
+CCF_API int64_t ccf_file_schema(const ccf_file *file, char *out, int64_t capacity);
+CCF_API int32_t ccf_file_metadata_count(const ccf_file *file);
+CCF_API int32_t ccf_file_metadata(const ccf_file *file, int32_t index, ccf_entry *out); /* valid until ccf_close */
 
 /* The first value of the index column in the first row and the last value in the last row, from the index alone (nothing is
  * decoded). Returns 1 and sets both, or 0 when the file has no index column or no rows. */
-int32_t ccf_file_index_range(const ccf_file *file, int64_t *first, int64_t *last);
+CCF_API int32_t ccf_file_index_range(const ccf_file *file, int64_t *first, int64_t *last);
 
 /* The first row and the number of rows whose index value v satisfies start <= v < stop. */
-int32_t ccf_range_rows(ccf_file *file, int64_t start, int64_t stop, int64_t *first_row, int64_t *rows);
+CCF_API int32_t ccf_range_rows(ccf_file *file, int64_t start, int64_t stop, int64_t *first_row, int64_t *rows);
 
 /* Decodes a batch: one pool of `workers` threads (0: the number of cores, at most 8) decodes the chunks of every item.
  * Returns the number of chunks decoded (a chunk is decoded once for each item that wants a row of it). */
-int32_t ccf_read(const ccf_read_item *items, int32_t count, int32_t workers);
+CCF_API int32_t ccf_read(const ccf_read_item *items, int32_t count, int32_t workers);
 
 /* Decodes every frame of the file and checks it; 0 when the file is sound. */
-int32_t ccf_verify(ccf_file *file, int32_t workers);
+CCF_API int32_t ccf_verify(ccf_file *file, int32_t workers);
 
 /* Writes a whole table in one call, reads the result back and compares it with the input before returning it. The
  * bytes are allocated by the library: free them with ccf_free. */
-int32_t ccf_encode(const char *schema_json, int64_t schema_length, const ccf_input *inputs, int32_t input_count,
+CCF_API int32_t ccf_encode(const char *schema_json, int64_t schema_length, const ccf_input *inputs, int32_t input_count,
                    int64_t rows, int32_t chunk_rows, const ccf_entry *metadata, int32_t metadata_count,
                    int32_t workers, uint8_t **out, int64_t *out_size);
-void ccf_free(void *pointer);
+CCF_API void ccf_free(void *pointer);
 
 #ifdef __cplusplus
 }
