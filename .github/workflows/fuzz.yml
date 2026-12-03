@@ -1,4 +1,4 @@
-# Nightly: each libFuzzer target runs for twenty minutes from the conformance corpus and its own saved corpus, on
+# Nightly (and on demand): each libFuzzer target runs for twenty minutes from the conformance corpus and its own saved corpus, on
 # each copy of the decode loops (`CCF_ISA=baseline|v3|v4`; a runner without AVX-512 runs v3 for v4). A crash
 # fails the job and uploads the input; the fix commits it to core/fuzz/regressions/<target>/.
 name: fuzz
