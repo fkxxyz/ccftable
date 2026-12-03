@@ -49,7 +49,7 @@ one kernel, one sentence in the spec and one generated conformance file; it edit
 
 ### Public ABI
 
-Seventeen functions over fixed structures that never grow with a word (`core/include/ccf.h` is the contract):
+Eighteen functions over fixed structures that never grow with a word (`core/include/ccf.h` is the contract):
 
 ```
 ccf_abi_version  ccf_last_error  ccf_isa  ccf_free
