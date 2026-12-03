@@ -136,7 +136,8 @@ spec/            format.md declaration.md tans.md vocabulary.md(generated) confo
 core/            see above, with core/tests
 pyproject.toml   the package (scikit-build-core builds `core/` into it)
 bindings/python/ src/ccftable/  tests/
-bench/           benchmarks (`infer_vs_planes.py`; the comparison with other formats is on the roadmap)
+bench/           the comparison with other codecs on public bars (`compare_codecs.py`, `binance_klines.py`, `table.py`,
+                 `results/`) and `infer_vs_planes.py`
 tools/           the corpus generator, the second reader, the vocabulary reference and the fuzz seeds
 docs/            design.md  roadmap.md
 ```
@@ -190,8 +191,9 @@ docs/            design.md  roadmap.md
    status. Each target runs in every `CCF_ISA` mode. Seeds come from gate 1 (`tools/fuzz_seeds.py`), nightly runs are in `.github/workflows/fuzz.yml`, and every
    input that ever broke a target is kept in `core/fuzz/regressions/` and replayed by every CI run.
 6. **Size and speed budget** on `bench/`: no release is larger or slower than the one before beyond declared noise.
-   A pull request records the numbers; a release is blocked by them. The release's benchmark compares against Pcodec,
-   Parquet and Lastra, and prints a ratio only beside the absolute figures it came from.
+   A pull request records the numbers; a release is blocked by them. A release reruns the bars comparison of `bench/`
+   (Pcodec, Parquet, DuckDB, zstd and others; Lastra is still to add) and prints a ratio only beside the absolute
+   figures it came from.
 7. **Documentation**: the README example runs as a test; the generated reference is checked for freshness.
 8. **Decode copies agree**: a Python test reads two tables (bars, and one holding every shape of the modelled loop) at 1
    to 300,000 rows under each `CCF_ISA` cap and requires identical digests of every column.

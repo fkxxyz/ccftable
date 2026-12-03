@@ -9,13 +9,15 @@ is closed and this file when none is left.
 2. **The first release.** `release.yml` builds the wheels and the source archive on a `vX.Y.Z` tag and publishes them as
    a GitHub release (no PyPI; trusted publishing would be one more job). Closed by a clean environment installing the
    wheel from that release with `--find-links` and running the README example.
-3. **The benchmark** against Pcodec, Parquet and Lastra, over public data. Closed by a recipe in `bench/` and its numbers.
+3. **The comparison beyond crypto bars.** `bench/` compares bars against Pcodec, Parquet, DuckDB, zstd and others (README).
+   Lastra, trade ticks, and a series on a coarser grid (a stock or a currency pair) are not in it. Closed by their results
+   in `bench/results/` and a line each in the README.
 
 ## Known gaps
 
-- `bench/` holds only `infer_vs_planes.py`. The decode figures (against the implementation this one replaced, and by
-  instruction set) come from scripts over the application's files and are recorded, with their inputs, in the
-  application's evidence; the release replaces them with a recipe over public data.
+- The tick and event-stream sizes of `docs/design.md`, and the decode figures by instruction set, come from scripts over
+  the application's files and are recorded, with their inputs, in the application's evidence; `bench/` reproduces only
+  the bars comparison, on public data.
 - A file open parses its declaration and builds its tables every time. A cache keyed by declaration, which a store of
   thousands of files with a handful of declarations would want, is not written; measure on such a store before adding it.
 - The writer counts symbols in dense per-context tables (up to about 1.5 GB at the largest declared contexts and
@@ -27,5 +29,4 @@ is closed and this file when none is left.
   `fuzz_encode` (15 minutes each, on 2 to 8 workers) and 2 million more over the AVX2 and AVX-512 copies of the decode
   loops, with the sanitizers and TSan over every test in every `CCF_ISA` mode; nothing was found. The coders see hostile
   bytes only through `fuzz_frames` and `engine_test`; the codec's own negative tests port the second reader's mutations.
-- Another public format with the same niche exists (Lastra; tparquet with pcodec); the benchmark must show where this
-  one stands.
+- Another public format with the same niche exists (Lastra); it is not measured yet.
