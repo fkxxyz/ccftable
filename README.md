@@ -13,9 +13,12 @@ value is refused, never stored approximately.
 
 ## Size and speed
 
-On price bars it is the smallest of the lossless codecs measured, and it decodes as fast as the fastest that compresses
-comparably. BTCUSDT bars (a time stamp, open, high, low, close, volume: 48 bytes raw), 3.87 M one-minute bars and 31.5 M
-one-second bars from the exchange's public archive, decoded back to numpy arrays and checked bit for bit:
+It is the smallest of the lossless codecs measured, on price bars and on trade-by-trade data, and it decodes 1.7 to 3.2 times
+faster than zstd, Parquet and DuckDB. Against Pcodec, the next smallest, it is 15 to 23% smaller and decodes as fast on
+bars and 1.4 times slower on trades. The data is BTCUSDT from the exchange's public archive, decoded back to numpy arrays
+and checked bit for bit.
+
+**Bars** (a time stamp, open, high, low, close, volume: 48 bytes a row raw): 3.87 M one-minute and 31.5 M one-second bars.
 
 | Codec | 1 min: bytes a bar | vs raw | decode ns a bar | 1 s: bytes a bar | vs raw | decode ns a bar |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -29,33 +32,55 @@ one-second bars from the exchange's public archive, decoded back to numpy arrays
 | Blosc2, shuffle and lz4 | 30.91 | 1.6x | 10.5 | 22.06 | 2.2x | 18.0 |
 | raw columns | 48.00 | 1.0x | 5.5 | 48.00 | 1.0x | 21.2 |
 
-- **Size.** 15% (minutes) and 20% (seconds) smaller than Pcodec, the next smallest; 1.6 to 3.6 times smaller than DuckDB,
-  zstd and Parquet. Every other codec measured is at least 1.2 times larger. The bars preset states what bars are (open steps from the previous close, high and low from open and close,
-  the stamp from the previous stamp plus the interval). With a schema from `ccftable.infer(table)`, which needs no
-  declaration, it is Pcodec's size: 3% larger on minutes, equal on seconds. Every row measured, with xz, zstd -19, lz4hc
-  and Gorilla, is in [bench/results/](bench/results/).
-- **Speed.** One thread decodes 17 to 23 ns a bar: Pcodec's speed or up to 1.3 times faster, and 2 to 3 times faster than
-  zstd, Parquet and DuckDB, which are also 1.6 to 3.6 times larger. Only Blosc2 with lz4 is clearly faster, at 3.8
-  to 5.9 times the size. A call that reads many files shares one thread pool: 8 workers took the 89 monthly files to 7 to 8 ns
-  a bar.
-- **Why.** Prices and quantities are short decimals, so each column is stored as integers on its decimal grid and coded as
-  a step from the value the table predicts. A codec that finds the grid (this one, Pcodec, ALP) wins; XOR schemes such as
-  Gorilla do not, on binary doubles.
-- **Where it does not hold.** One instrument at two bar sizes; data without a decimal grid (random floats, measured
-  signals) stores exactly but gains less. The other codecs ran per column over the whole series and ccftable per month
-  file, as an archive holds them, which favours them. Lastra, Chimp, Elf and kdb+ were not measured. Gorilla is a plain C
-  reference, not a tuned one. Decode times are the best of 5 runs (minutes) or 3 (seconds) from memory, the single-thread
-  rows pinned to one core of an i7-11700F (`ccftable.isa()` is `v4` there); differences under about 30% are ties, and the
-  raw floor on seconds is slow because it allocates 1.5 GB.
+**Trades** (the seven fields of an aggregate trade: ids, price, quantity, time, side; 49 bytes a row raw): five days of
+June 2025 (4.38 M trades, microsecond stamps) and five days of June 2024 (4.58 M trades, millisecond stamps).
 
-Reproduce it on the public archive (the seconds are `urls 1s 2023-01 2023-12`, and `REPS=3`):
+| Codec | 2025: bytes a trade | vs raw | decode ns a trade | 2024: bytes a trade | vs raw | decode ns a trade |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| **ccftable, trades schema, 1 thread** | **2.99** | **16.4x** | 24.0 | **2.37** | **20.7x** | 24.0 |
+| **ccftable, trades schema, 8 workers** | 2.99 | 16.4x | **11.3** | 2.37 | 20.7x | **10.6** |
+| ccftable, schema from `infer`, 1 thread | 4.00 | 12.3x | 21.1 | 3.00 | 16.3x | 17.4 |
+| Pcodec 1.1 (per column) | 3.86 | 12.7x | 16.9 | 2.94 | 16.7x | 16.7 |
+| xz -6 (per column) | 5.08 | 9.6x | 263.4 | 3.96 | 12.4x | 245.1 |
+| zstd -3 (per column) | 8.58 | 5.7x | 40.2 | 7.53 | 6.5x | 42.5 |
+| DuckDB 2.0 file (ALP for doubles) | 9.28 | 5.3x | 41.9 | 7.44 | 6.6x | 40.1 |
+| Parquet, pyarrow defaults (zstd) | 9.72 | 5.0x | 52.9 | 8.59 | 5.7x | 55.3 |
+| Blosc2, shuffle and lz4 | 14.29 | 3.4x | 11.3 | 11.71 | 4.2x | 11.2 |
+| raw columns | 49.00 | 1.0x | 6.1 | 49.00 | 1.0x | 6.4 |
+
+- **Size.** On bars 15% (minutes) and 20% (seconds) smaller than Pcodec; on trades 23% (2025) and 19% (2024) smaller, and 1.7
+  times smaller than xz. 1.6 to 3.6 times smaller than DuckDB, zstd and Parquet on bars and 2.9 to 3.6 times on trades. The
+  declared schemas say what the table is (a bar's open steps from the previous close and its high and low from open and
+  close; a trade's side, count and price are read together); each is a few lines of `ccftable.words`, and `bench/` holds
+  them. A schema from `ccftable.infer(table)` needs no declaration and is about Pcodec's size: equal on one-second bars, 2
+  to 4% larger on the others.
+- **Speed.** Single-thread decode is 17 to 24 ns a row. On bars it is Pcodec's speed or up to 1.3 times faster. On trades the
+  declared schema is 1.4 times slower than Pcodec, because its context model is what buys the 20% (the `infer` schema takes 0.9 to 1.3 times Pcodec's time and is
+  2 to 4% larger). Only Blosc2 with lz4 decodes faster than ccftable: twice as fast on minute bars and on trades and equally
+  fast on second bars, at 3.8 to 5.9 times the size. A call that reads many files shares one thread pool:
+  8 workers decode 7 to 8 ns a bar and 11 ns a trade.
+- **Why.** Prices and quantities are short decimals, so each column is stored as integers on its decimal grid and coded as a
+  step from the value the table predicts. A codec that finds the grid (this one, Pcodec, ALP) wins; XOR schemes such as
+  Gorilla do not, on binary doubles.
+- **Where it does not hold.** One instrument; data without a decimal grid (random floats, measured signals) stores exactly
+  but gains less. The other codecs ran per column over the whole series and ccftable per file (a month of bars, a day of
+  trades), as an archive holds them, which favours them. Lastra, Chimp, Elf and kdb+ were not measured. Gorilla is a plain C
+  reference, not a tuned one. Decode times are the best of 5 runs (3 on the seconds) from memory, the single-thread rows
+  pinned to one core of an i7-11700F (`ccftable.isa()` is `v4` there); differences under about 30% are ties, and the raw
+  floor on seconds is slow because it allocates 1.5 GB. `infer` stores a flag column as 64-bit integers and reads it back as
+  `int64`; the others return the type they were given. Two bar months (2017-12 and 2018-02) have stamps off the interval
+  grid after an exchange restart and use the bars preset with a unit step.
+
+Every row of every table, with xz, zstd -19, lz4hc and Gorilla, is in [bench/results/](bench/results/). Reproduce it on the
+public archive (the seconds are `urls 1s 2023-01 2023-12` and `REPS=3`; the trades are `bench/binance_trades.py`, which
+takes days, for example `urls 2025-06-02 2025-06-06`, and `columns zips/ columns/ticks-us`):
 
 ```
 python bench/binance_klines.py urls 1m 2017-08 2024-12 > urls.txt && aria2c -i urls.txt -d zips/1m
 python bench/binance_klines.py columns zips/1m columns/1m
 REPS=5 taskset -c 5 python bench/compare_codecs.py columns/1m 1m.jsonl --only "1 thread"
 python bench/compare_codecs.py columns/1m 1m.jsonl --only "8 workers"
-python bench/table.py 1m.jsonl 1s.jsonl
+python bench/table.py "1 min=1m.jsonl" "1 s=1s.jsonl"
 ```
 
 The versions measured: pcodec 1.1.0, blosc2 4.16.1, duckdb 2.0.1, zstandard 0.25.0, lz4 4.4.5, pyarrow 23.0.1, numpy 2.4.6,

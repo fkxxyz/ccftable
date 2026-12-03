@@ -1,13 +1,14 @@
-"""Size and decode speed of ccftable against other lossless codecs, on OHLCV bars.
+"""Size and decode speed of ccftable against other lossless codecs, on a table of numbers.
 
-    python bench/binance_klines.py columns zips/ columns/1m/          # the data (see that script)
-    REPS=5 taskset -c 5 python bench/compare_codecs.py columns/1m/ results/1m.jsonl --only "1 thread"
-    python bench/compare_codecs.py columns/1m/ results/1m.jsonl --only "8 workers"
+    python bench/binance_klines.py columns zips/1m columns/1m          # the data (see that script)
+    REPS=5 taskset -c 5 python bench/compare_codecs.py columns/1m 1m.jsonl --only "1 thread"
+    python bench/compare_codecs.py columns/1m 1m.jsonl --only "8 workers"
 
-A directory holds one NPZ a month with the columns timestamp (int64), open, high, low, close and volume (float64):
-48 bytes a bar raw. Every codec encodes the six columns; `ccftable` writes one file a month, as an archive would hold
-them, and the others one blob a column over all months, which favours them. A decode returns the six columns as numpy
-arrays and is compared bit for bit with the input. Prints and appends one JSON line a codec.
+A directory holds one NPZ a period (a month of bars, a day of trades) with the same named columns: bars are timestamp,
+open, high, low, close and volume (48 bytes a row raw); trades are the seven fields of an aggregate-trade archive
+(bench/binance_trades.py, 49 bytes a row). Every codec encodes all the columns; `ccftable` writes one file a period, as
+an archive holds them, and the others one blob a column over all periods, which favours them. A decode returns the
+columns as numpy arrays and is compared bit for bit with the input. Prints and appends one JSON line a codec.
 
 Needs: numpy, ccftable, zstandard, lz4, pyarrow, pcodec, blosc2, duckdb, and gcc for the Gorilla reference (gorilla.c).
 Scratch files go to $CODEC_WORK (default /tmp/ccf-compare).
@@ -34,26 +35,32 @@ WORK = Path(os.environ.get("CODEC_WORK", "/tmp/ccf-compare"))
 SOURCE, OUT = Path(sys.argv[1]), sys.argv[2]
 ONLY = sys.argv[sys.argv.index("--only") + 1].split(",") if "--only" in sys.argv else None
 REPS = int(os.environ.get("REPS", "5"))
-ORDER = ["timestamp", "open", "high", "low", "close", "volume"]
-FLOATS = ORDER[1:]
 NAME = SOURCE.resolve().name
 
 months = sorted(glob.glob(f"{SOURCE}/*.npz"))
+ORDER = list(np.load(months[0]).files)
 loaded = [np.load(m) for m in months]
 cols = {n: np.concatenate([d[n] for d in loaded]) for n in ORDER}
 del loaded
-N = cols["timestamp"].size
-RAW = 48 * N
+N = cols[ORDER[0]].size
+RAW = sum(a.itemsize for a in cols.values()) * N
+TRADES = "agg_id" in ORDER
 
 
 def dtype(n):
-    return np.int64 if n == "timestamp" else np.float64
+    return cols[n].dtype
 
 
 def same(d):
     for n in ORDER:
         a, b = cols[n], np.asarray(d[n])
-        if a.shape != b.shape or a.dtype != b.dtype:
+        if a.shape != b.shape:
+            return False
+        if a.dtype.kind in "iu" and b.dtype.kind in "iu":  # `ccftable.infer` reads any integer back as int64
+            if not np.array_equal(a, b):
+                return False
+            continue
+        if a.dtype != b.dtype:
             return False
         if a.dtype == np.float64:
             if not np.array_equal(a.view(np.uint64), b.view(np.uint64)):
@@ -156,7 +163,11 @@ add(
     pq_enc(
         compression="zstd",
         use_dictionary=False,
-        column_encoding={"timestamp": "DELTA_BINARY_PACKED", **{n: "BYTE_STREAM_SPLIT" for n in FLOATS}},
+        column_encoding={
+            n: "DELTA_BINARY_PACKED" if cols[n].dtype == np.int64 else "BYTE_STREAM_SPLIT"
+            for n in ORDER
+            if cols[n].dtype in (np.int64, np.float64)
+        },
     ),
     pq_dec,
 )
@@ -168,7 +179,9 @@ import pcodec.standalone as pcs
 add(
     "Pcodec (per column)",
     *per_column(
-        lambda a: pcs.simple_compress(a, pcodec.ChunkConfig()), lambda b, dt: np.asarray(pcs.simple_decompress(b))
+        # Pcodec has no 8-bit type: a flag column goes in as 16-bit.
+        lambda a: pcs.simple_compress(a.astype(np.int16) if a.itemsize == 1 else a, pcodec.ChunkConfig()),
+        lambda b, dt: np.asarray(pcs.simple_decompress(b)).astype(dt, copy=False),
     ),
 )
 
@@ -183,7 +196,7 @@ for codec, clevel, label in (
         label,
         *per_column(
             lambda a, codec=codec, clevel=clevel: blosc2.compress2(
-                a, typesize=8, codec=codec, clevel=clevel, filter=blosc2.Filter.SHUFFLE, nthreads=1
+                a, typesize=a.itemsize, codec=codec, clevel=clevel, filter=blosc2.Filter.SHUFFLE, nthreads=1
             ),
             lambda b, dt: np.frombuffer(blosc2.decompress2(b, nthreads=1), dt),
         ),
@@ -242,7 +255,8 @@ def gor_enc():
     for n in ORDER:
         a = cols[n]
         out = np.zeros(a.size * 10 + 64, np.uint8)
-        if n == "timestamp":
+        if a.dtype.kind in "iu":
+            a = np.ascontiguousarray(a, dtype=np.int64)
             size = LIB.enc_ts(a.ctypes.data, a.size, out.ctypes.data)
         else:
             size = LIB.enc_xor(a.view(np.uint64).ctypes.data, a.size, out.ctypes.data)
@@ -253,9 +267,10 @@ def gor_enc():
 def gor_dec(blobs):
     res = {}
     for n, (buf, _) in zip(ORDER, blobs):
-        if n == "timestamp":
+        if cols[n].dtype.kind in "iu":
             out = np.empty(N, np.int64)
             LIB.dec_ts(buf.ctypes.data, N, out.ctypes.data)
+            out = out.astype(cols[n].dtype)
         else:
             out = np.empty(N, np.uint64)
             LIB.dec_xor(buf.ctypes.data, N, out.ctypes.data)
@@ -268,10 +283,74 @@ add("Gorilla (C reference: XOR, delta-of-delta)", gor_enc, gor_dec)
 
 # ---- ccftable: one file a month ----
 from ccftable import presets
+from ccftable import words as w
 
 CCF = WORK / "ccf" / NAME
-SIZES = [np.load(m)["timestamp"].size for m in months]
-STEP = int(np.median(np.diff(np.load(months[len(months) // 2])["timestamp"])))  # the bar interval, in time stamp units
+SIZES = [np.load(m)[ORDER[0]].size for m in months]
+STEP = int(np.median(np.diff(np.load(months[len(months) // 2])[ORDER[0]])))  # bars: the interval, in stamp units
+UNIT = "us" if cols[ORDER[0]][0] > 10**14 else "ms"  # trades: the archive's time unit
+
+
+def bars_preset(table):
+    """The bars preset. A month whose time stamps are not all multiples of the interval (an exchange restarted off the
+    grid) counts its steps in the unit instead: stored exactly, but the stamp column saves less on that month."""
+    aligned = not (table["timestamp"] % STEP).any()
+    return presets.ohlcv(interval=STEP, step=None if aligned else 1)
+
+
+def trades_schema(table):
+    """The seven fields of an aggregate trade. The time steps from the previous trade; the side is four rows to a symbol,
+    read with the "same instant" flags around them; the last id steps by the trade count, read with the same flags and the
+    side; the first id is the previous last id plus one and the aggregate id the previous plus one, so both cost nothing;
+    the price steps from the previous and reads the side; the quantity is a rank into the most frequent values."""
+    same, value, class_ = w.feature.same, w.feature.value, w.feature.class_
+    return w.schema(
+        [
+            w.column(
+                "time",
+                w.value.instant(UNIT),
+                w.predict.anchor("time"),
+                w.code.tans_size_class(mantissa=1, state_bits=10),
+                [class_(radix=9, divisor=3, lag=1), class_(radix=9, divisor=3, lag=2)],
+            ),
+            w.column(
+                "buyer_is_maker",
+                w.value.int(bytes=1, signed=False),
+                code=w.code.tans_direct(group=4, state_bits=10),
+                features=[same(source="time", offset=o) for o in range(5)] + [value(radix=2, lag=1)],
+            ),
+            w.column(
+                "last_id",
+                w.value.int(bytes=8, signed=True),
+                w.predict.anchor("last_id"),
+                w.code.tans_size_class(mantissa=1, state_bits=10),
+                [same(source="time"), same(source="time", lag=-1), value(source="buyer_is_maker", radix=2)],
+            ),
+            w.column(
+                "first_id", w.value.int(bytes=8, signed=True), w.predict.anchor("last_id", bias=1), w.code.planes()
+            ),
+            w.column("agg_id", w.value.int(bytes=8, signed=True), w.predict.anchor("agg_id", bias=1), w.code.planes()),
+            w.column(
+                "price",
+                w.value.int(bytes=8, signed=True, grid=2),
+                w.predict.anchor("price"),
+                w.code.tans_size_class(mantissa=3, state_bits=10, zigzag=True),
+                [
+                    value(source="buyer_is_maker", radix=2),
+                    value(source="buyer_is_maker", radix=2, lag=1),
+                    same(source="time"),
+                    class_(radix=5, lag=1),
+                ],
+            ),
+            w.column(
+                "quantity",
+                w.value.int(bytes=8, signed=True, grid=5),
+                code=w.code.tans_rank(mantissa=3, state_bits=11),
+                features=[same(source="time"), same(source="time", lag=-1)],
+            ),
+        ],
+        index="time",
+    )
 
 
 def ccf_enc(label, schema_of):
@@ -290,9 +369,9 @@ def ccf_enc(label, schema_of):
     return enc
 
 
-def ccf_dec(workers):
+def ccf_dec(workers, wide=False):
     def dec(paths):
-        out = {n: np.empty(N, dtype(n)) for n in ORDER}
+        out = {n: np.empty(N, np.int64 if wide and dtype(n).kind in "iu" else dtype(n)) for n in ORDER}
         requests, offset = [], 0
         for path, rows in zip(paths, SIZES):
             slices = {n: out[n][offset : offset + rows] for n in ORDER}
@@ -311,9 +390,12 @@ def bars_preset(table):
     return presets.ohlcv(interval=STEP, step=None if aligned else 1)
 
 
-for label, schema_of in (("bars preset", bars_preset), ("inferred schema", ccftable.infer)):
-    add(f"ccftable, {label}, 1 thread", ccf_enc(label, schema_of), ccf_dec(1))
-    add(f"ccftable, {label}, 8 workers", ccf_enc(label, schema_of), ccf_dec(8))
+declared = ("trades schema", trades_schema) if TRADES else ("bars preset", bars_preset)
+for label, schema_of in (declared, ("inferred schema", ccftable.infer)):
+    wide = schema_of is ccftable.infer
+    add(f"ccftable, {label}, 1 thread", ccf_enc(label, schema_of), ccf_dec(1, wide))
+    add(f"ccftable, {label}, 8 workers", ccf_enc(label, schema_of), ccf_dec(8, wide))
+
 
 # ---- run ----
 def cpu_model():
@@ -339,14 +421,14 @@ with open(OUT, "a") as fh:
         t_dec, out = timed(lambda: dec(payload), REPS)
         rec = dict(
             dataset=NAME,
-            bars=N,
+            rows=N,
             codec=name,
             bytes=int(nbytes),
-            bytes_per_bar=round(nbytes / N, 4),
+            bytes_per_row=round(nbytes / N, 4),
             ratio=round(RAW / nbytes, 3),
             enc_s=round(t_enc, 3),
             dec_s=round(t_dec, 4),
-            dec_ns_per_bar=round(t_dec / N * 1e9, 2),
+            dec_ns_per_row=round(t_dec / N * 1e9, 2),
             bit_exact=same(out),
             **VERSIONS,
         )

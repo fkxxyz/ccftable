@@ -136,8 +136,9 @@ spec/            format.md declaration.md tans.md vocabulary.md(generated) confo
 core/            see above, with core/tests
 pyproject.toml   the package (scikit-build-core builds `core/` into it)
 bindings/python/ src/ccftable/  tests/
-bench/           the comparison with other codecs on public bars (`compare_codecs.py`, `binance_klines.py`, `table.py`,
-                 `results/`) and `infer_vs_planes.py`
+bench/           the comparison with other codecs on public bars and trades (`compare_codecs.py`, `binance_klines.py`,
+                 `binance_trades.py`, `table.py`, `results/`)
+                 and `infer_vs_planes.py`
 tools/           the corpus generator, the second reader, the vocabulary reference and the fuzz seeds
 docs/            design.md  roadmap.md
 ```
@@ -192,7 +193,7 @@ docs/            design.md  roadmap.md
    status. Each target runs in every `CCF_ISA` mode. Seeds come from gate 1 (`tools/fuzz_seeds.py`), nightly runs are in `.github/workflows/fuzz.yml`, and every
    input that ever broke a target is kept in `core/fuzz/regressions/` and replayed by every CI run.
 6. **Size and speed budget** on `bench/`: no release is larger or slower than the one before beyond declared noise.
-   A pull request records the numbers; a release is blocked by them. A release reruns the bars comparison of `bench/`
+   A pull request records the numbers; a release is blocked by them. A release reruns the bars and trades comparisons of `bench/`
    (Pcodec, Parquet, DuckDB, zstd and others; Lastra is still to add) and prints a ratio only beside the absolute
    figures it came from.
 7. **Documentation**: the README example runs as a test; the generated reference is checked for freshness.

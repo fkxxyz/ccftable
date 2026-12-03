@@ -3,15 +3,15 @@
 **Status: remaining work of the design in [design.md](design.md).** Each step names what closes it. Delete a step when it
 is closed and this file when none is left.
 
-1. **The comparison beyond crypto bars.** `bench/` compares bars against Pcodec, Parquet, DuckDB, zstd and others (README).
-   Lastra, trade ticks, and a series on a coarser grid (a stock or a currency pair) are not in it. Closed by their results
-   in `bench/results/` and a line each in the README.
+1. **The comparison beyond one crypto instrument.** `bench/` compares bars and aggregate trades against Pcodec, Parquet,
+   DuckDB, zstd and others (README). Lastra, and a series on a coarser grid (a stock or a currency pair), are not in it.
+   Closed by their results in `bench/results/` and a line each in the README.
 
 ## Known gaps
 
-- The tick and event-stream sizes of `docs/design.md`, and the decode figures by instruction set, come from scripts over
-  the application's files and are recorded, with their inputs, in the application's evidence; `bench/` reproduces only
-  the bars comparison, on public data.
+- The event-stream (order book) sizes of `docs/design.md`, and the decode figures by instruction set, come from scripts
+  over the application's files and are recorded, with their inputs, in the application's evidence; `bench/` reproduces
+  the bars and aggregate-trade comparisons, on public data.
 - A file open parses its declaration and builds its tables every time. A cache keyed by declaration, which a store of
   thousands of files with a handful of declarations would want, is not written; measure on such a store before adding it.
 - The writer counts symbols in dense per-context tables (up to about 1.5 GB at the largest declared contexts and
