@@ -21,9 +21,11 @@ jobs:
       - uses: actions/setup-python@v5
         with: { python-version: "3.12" }
       - run: pip install numpy cffi zstandard
+      # The seeds come from a plain library: the fuzz build's is instrumented and Python cannot load it.
+      - run: cmake -S core -B build-plain -G Ninja -DCCF_TESTS=OFF && cmake --build build-plain --target ccf
+      - run: CCF_LIBRARY=$PWD/build-plain/libccf.so python tools/fuzz_seeds.py seeds
       - run: cmake -S core -B build -G Ninja -DCMAKE_CXX_COMPILER=clang++ -DCMAKE_C_COMPILER=clang -DCCF_FUZZ=ON -DCCF_TESTS=OFF
-      - run: cmake --build build --target ccf fuzz_${{ matrix.target }}
-      - run: CCF_LIBRARY=$PWD/build/libccf.so python tools/fuzz_seeds.py seeds
+      - run: cmake --build build --target fuzz_${{ matrix.target }}
       - uses: actions/cache@v4
         with:
           path: corpus
