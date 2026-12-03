@@ -17,6 +17,10 @@ function(ccf_test name)
 endfunction()
 
 ccf_test(codec_test codec container schema)
-ccf_test(container_test container)
+# container_test replaces `operator new` to test allocation failure, which ThreadSanitizer's runtime defines too; it is
+# single-threaded, so it has nothing for ThreadSanitizer to see.
+if(NOT CCF_SANITIZE MATCHES "thread")
+  ccf_test(container_test container)
+endif()
 ccf_test(engine_test engine codec container schema)
 ccf_test(schema_test schema)
