@@ -29,7 +29,11 @@ def digest(array) -> str:
 
 def check(data: bytes, sidecar: dict) -> None:
     f = ccftable.File(data)
-    assert (f.rows, f.chunk_rows, f.chunks) == (sidecar["rows"], sidecar["chunk_rows"], sidecar["chunks"])
+    assert (f.rows, f.chunk_rows, f.chunks) == (
+        sidecar["rows"],
+        sidecar["chunk_rows"],
+        sidecar["chunks"],
+    )
     assert f.index_name == sidecar["index_column"]
     f.verify()
     stored, values = f.read(stored=True), f.read()
@@ -44,17 +48,32 @@ def check(data: bytes, sidecar: dict) -> None:
 
 @pytest.mark.parametrize("name", [p.stem for p in sorted(CORPUS.glob("*.ccf"))])
 def test_frozen_file_decodes(name):
-    check((CORPUS / f"{name}.ccf").read_bytes(), json.loads((CORPUS / f"{name}.json").read_text()))
+    check(
+        (CORPUS / f"{name}.ccf").read_bytes(),
+        json.loads((CORPUS / f"{name}.json").read_text()),
+    )
 
 
 @pytest.mark.parametrize("case", CASES, ids=[c["name"] for c in CASES])
 def test_case_round_trips(case):
     sidecar = json.loads((CORPUS / f"{case['name']}.json").read_text())
-    check(ccftable.dumps(case["schema"], case["columns"], chunk_rows=case["chunk_rows"], metadata=case["metadata"]), sidecar)
+    check(
+        ccftable.dumps(
+            case["schema"],
+            case["columns"],
+            chunk_rows=case["chunk_rows"],
+            metadata=case["metadata"],
+        ),
+        sidecar,
+    )
 
 
 def test_vocabulary_reference_is_fresh():
     import subprocess
 
-    done = subprocess.run([sys.executable, str(ROOT / "tools" / "gen_vocabulary.py"), "--check"], capture_output=True, text=True)
+    done = subprocess.run(
+        [sys.executable, str(ROOT / "tools" / "gen_vocabulary.py"), "--check"],
+        capture_output=True,
+        text=True,
+    )
     assert done.returncode == 0, done.stderr

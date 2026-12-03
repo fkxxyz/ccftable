@@ -28,18 +28,32 @@ def _make(entry: dict, fields: list[dict]):
 
     def build(*args, **given):
         if len(args) > len(required):
-            raise TypeError(f"{entry['name']} takes its required parameters {required} positionally, nothing more")
+            raise TypeError(
+                f"{entry['name']} takes its required parameters {required} positionally, nothing more"
+            )
         given = {**dict(zip(required, args)), **given}
         unknown = sorted(set(given) - set(params))
         if unknown:
-            raise TypeError(f"{entry['name']} has no parameter {unknown[0]!r}; it has {sorted(params)}")
+            raise TypeError(
+                f"{entry['name']} has no parameter {unknown[0]!r}; it has {sorted(params)}"
+            )
         missing = [name for name in required if name not in given]
         if missing:
             raise TypeError(f"{entry['name']} needs {missing[0]!r}")
-        return {"word": entry["name"], **{k: v for k, v in given.items() if "default" not in params[k] or v != params[k]["default"]}}
+        return {
+            "word": entry["name"],
+            **{
+                k: v
+                for k, v in given.items()
+                if "default" not in params[k] or v != params[k]["default"]
+            },
+        }
 
     build.__name__ = _attribute(entry["name"])
-    lines = [entry["summary"], ""] + [f"{p['name']} ({p['type']}{', required' if p['required'] else ''})" for p in params.values()]
+    lines = [entry["summary"], ""] + [
+        f"{p['name']} ({p['type']}{', required' if p['required'] else ''})"
+        for p in params.values()
+    ]
     build.__doc__ = "\n".join(lines)
     return build
 
@@ -49,15 +63,28 @@ def _build() -> dict[str, SimpleNamespace]:
     vocab = vocabulary()
     for slot in vocab["slots"]:
         fields = vocab["feature_fields"] if slot["slot"] == "feature" else []
-        slots[slot["slot"]] = SimpleNamespace(**{_attribute(w["name"]): _make(w, fields) for w in slot["words"]})
+        slots[slot["slot"]] = SimpleNamespace(
+            **{_attribute(w["name"]): _make(w, fields) for w in slot["words"]}
+        )
     return slots
 
 
 _SLOTS = _build()
-value, predict, code, feature = _SLOTS["value"], _SLOTS["predict"], _SLOTS["code"], _SLOTS["feature"]
+value, predict, code, feature = (
+    _SLOTS["value"],
+    _SLOTS["predict"],
+    _SLOTS["code"],
+    _SLOTS["feature"],
+)
 
 
-def column(name: str, value: dict, predict: dict | None = None, code: dict | None = None, features=()) -> dict:
+def column(
+    name: str,
+    value: dict,
+    predict: dict | None = None,
+    code: dict | None = None,
+    features=(),
+) -> dict:
     """A column of a schema; a slot left out takes its default (`predict` none, `code` planes)."""
     out = {"name": name, "value": value}
     if predict:

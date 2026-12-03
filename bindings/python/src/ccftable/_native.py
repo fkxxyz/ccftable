@@ -16,7 +16,9 @@ def _header_text() -> str:
     """The header beside this module (an installed package) or in the source tree's `core/include` (a checkout)."""
     if _HEADER.exists():
         return _HEADER.read_text()
-    return (Path(__file__).resolve().parents[4] / "core" / "include" / "ccf.h").read_text()
+    return (
+        Path(__file__).resolve().parents[4] / "core" / "include" / "ccf.h"
+    ).read_text()
 
 
 def _cdef(text: str) -> str:
@@ -64,7 +66,12 @@ class ArgumentError(CcfError):
     pass
 
 
-_CLASSES = {lib.CCF_FORMAT: FormatError, lib.CCF_SCHEMA: SchemaError, lib.CCF_DATA: DataError, lib.CCF_ARGUMENT: ArgumentError}
+_CLASSES = {
+    lib.CCF_FORMAT: FormatError,
+    lib.CCF_SCHEMA: SchemaError,
+    lib.CCF_DATA: DataError,
+    lib.CCF_ARGUMENT: ArgumentError,
+}
 
 
 def check(status: int) -> int:

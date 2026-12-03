@@ -30,7 +30,7 @@ def _grid(values: np.ndarray) -> int | None:
     if not np.all(np.isfinite(values)):
         return None
     for grid in range(_MAX_GRID + 1):
-        scale = 10.0 ** grid
+        scale = 10.0**grid
         scaled = np.rint(values * scale)
         if np.all(np.abs(scaled) < _EXACT) and np.all(scaled / scale == values):
             return grid
@@ -38,7 +38,7 @@ def _grid(values: np.ndarray) -> int | None:
 
 
 def _stored(values: np.ndarray, grid: int) -> np.ndarray:
-    return np.rint(values * 10.0 ** grid).astype(np.int64)
+    return np.rint(values * 10.0**grid).astype(np.int64)
 
 
 def _column(name: str, array: np.ndarray) -> dict:
@@ -46,7 +46,9 @@ def _column(name: str, array: np.ndarray) -> dict:
     if kind == "M":
         unit = np.datetime_data(array.dtype)[0]
         if unit not in _UNITS:
-            raise TypeError(f"column {name!r}: datetime64 units other than s, ms, us and ns are not stored")
+            raise TypeError(
+                f"column {name!r}: datetime64 units other than s, ms, us and ns are not stored"
+            )
         word, ints = w.value.instant(unit), array.view("i8")
     elif kind == "f":
         if array.dtype != np.float64:
@@ -59,15 +61,24 @@ def _column(name: str, array: np.ndarray) -> dict:
         # `ordinal` reads back as int64, exactly; the `int` word reads as float64, which loses integers beyond 2^53.
         word, ints = w.value.ordinal(), array.astype(np.int64, copy=False)
     else:
-        raise TypeError(f"column {name!r}: {array.dtype} is not an integer, float or datetime64 array")
+        raise TypeError(
+            f"column {name!r}: {array.dtype} is not an integer, float or datetime64 array"
+        )
     # The steps between rows are what the byte planes would store (a chunk's first row is a step of zero).
     steps = np.diff(ints)
     if _cost(steps[:_SAMPLE]) < _cost(ints[:_SAMPLE]):
-        return w.column(name, word, w.predict.anchor(name), w.code.planes(zigzag=bool(np.any(steps < 0))))
+        return w.column(
+            name,
+            word,
+            w.predict.anchor(name),
+            w.code.planes(zigzag=bool(np.any(steps < 0))),
+        )
     return w.column(name, word, None, w.code.planes(zigzag=bool(np.any(ints < 0))))
 
 
-def infer(table: Mapping[str, np.ndarray] | np.ndarray, index: str | None = None) -> dict:
+def infer(
+    table: Mapping[str, np.ndarray] | np.ndarray, index: str | None = None
+) -> dict:
     """A schema that stores `table` exactly: a dict of equally long arrays, or a structured array.
 
     Every column is coded with byte planes, which suit any series. A float64 column whose values all sit on a decimal grid
@@ -82,7 +93,14 @@ def infer(table: Mapping[str, np.ndarray] | np.ndarray, index: str | None = None
         table = {name: table[name] for name in table.dtype.names}
     arrays = {name: np.asarray(a) for name, a in table.items()}
     if index is None:
-        index = next((n for n, a in arrays.items() if a.dtype.kind == "M" and np.all(np.diff(a.view("i8")) >= 0)), None)
+        index = next(
+            (
+                n
+                for n, a in arrays.items()
+                if a.dtype.kind == "M" and np.all(np.diff(a.view("i8")) >= 0)
+            ),
+            None,
+        )
     elif index not in arrays:
         raise KeyError(f"no column {index!r}")
     columns = [_column(name, a) for name, a in arrays.items()]

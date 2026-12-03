@@ -15,13 +15,19 @@ from . import CcfError, infer, open as open_file, write
 def _info(args) -> int:
     for path in args.files:
         f = open_file(path)
-        print(f"{path}: {f.rows} rows in {f.chunks} chunks of {f.chunk_rows}, {f.nbytes} bytes, format version {f.version}")
+        print(
+            f"{path}: {f.rows} rows in {f.chunks} chunks of {f.chunk_rows}, {f.nbytes} bytes, format version {f.version}"
+        )
         if args.schema:
             print(json.dumps(f.schema, indent=1))
             continue
         print(f"  index: {f.index_name or 'none'}")
         for c in f.columns:
-            grid = "" if c["grid"] == 0 and c["word"] != "int" else (", grid per chunk" if c["grid"] == 255 else f", grid {c['grid']}")
+            grid = (
+                ""
+                if c["grid"] == 0 and c["word"] != "int"
+                else (", grid per chunk" if c["grid"] == 255 else f", grid {c['grid']}")
+            )
             unit = f" ({c['unit']})" if c["unit"] else ""
             print(f"  {c['name']}: {c['word']}{unit}{grid}")
         for key, value in f.metadata.items():
@@ -54,7 +60,7 @@ def _export(args) -> int:
         writer.writerow(names)
         columns = [table[n] for n in names]
         for lo in range(0, len(columns[0]) if columns else 0, 100_000):
-            writer.writerows(zip(*(c[lo:lo + 100_000].tolist() for c in columns)))
+            writer.writerows(zip(*(c[lo : lo + 100_000].tolist() for c in columns)))
     finally:
         if args.output:
             out.close()
@@ -88,24 +94,39 @@ def _pack(args) -> int:
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(prog="ccftable", description="Inspect, check, export and create .ccf files.")
+    parser = argparse.ArgumentParser(
+        prog="ccftable", description="Inspect, check, export and create .ccf files."
+    )
     sub = parser.add_subparsers(dest="command", required=True)
     p = sub.add_parser("info", help="what a file holds (no row is decoded)")
     p.add_argument("files", nargs="+")
     p.add_argument("--schema", action="store_true", help="print the schema as JSON")
     p.set_defaults(run=_info)
-    p = sub.add_parser("verify", help="decode every frame and check every chunk; exit 1 when a file is bad")
+    p = sub.add_parser(
+        "verify",
+        help="decode every frame and check every chunk; exit 1 when a file is bad",
+    )
     p.add_argument("files", nargs="+")
     p.set_defaults(run=_verify)
-    p = sub.add_parser("export", help="values as CSV (stdout or -o file.csv) or as a numpy archive (-o file.npz)")
+    p = sub.add_parser(
+        "export",
+        help="values as CSV (stdout or -o file.csv) or as a numpy archive (-o file.npz)",
+    )
     p.add_argument("file")
     p.add_argument("-c", "--columns", help="comma-separated column names")
     p.add_argument("--start", type=int, default=0)
     p.add_argument("--stop", type=int)
-    p.add_argument("--stored", action="store_true", help="the stored integers instead of the values")
+    p.add_argument(
+        "--stored",
+        action="store_true",
+        help="the stored integers instead of the values",
+    )
     p.add_argument("-o", "--output")
     p.set_defaults(run=_export)
-    p = sub.add_parser("pack", help="a CSV with a header row into a file, with a schema from --schema or inferred")
+    p = sub.add_parser(
+        "pack",
+        help="a CSV with a header row into a file, with a schema from --schema or inferred",
+    )
     p.add_argument("input")
     p.add_argument("output")
     p.add_argument("--schema", help="a JSON schema file")
