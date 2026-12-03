@@ -106,7 +106,7 @@ CCF_EXPORT int32_t ccf_abi_version(void)
 
 CCF_EXPORT const char *ccf_isa(void)
 {
-    return ccf::use_v3() ? "v3" : "baseline";
+    return ccf::use_v4() ? "v4" : ccf::use_v3() ? "v3" : "baseline";
 }
 
 CCF_EXPORT const char *ccf_last_error(void)

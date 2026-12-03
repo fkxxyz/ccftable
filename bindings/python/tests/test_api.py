@@ -355,20 +355,5 @@ def test_a_uint64_array_is_refused_by_name_before_the_library_sees_it():
         )
 
 
-def test_the_instruction_set_is_reported_and_can_be_forced_to_the_baseline():
-    import os
-    import subprocess
-    import sys
-    from pathlib import Path
-
-    assert ccftable.isa() in ("baseline", "v3")
-    # The child imports the same package this process does, wherever it was found.
-    package_parent = str(Path(ccftable.__file__).resolve().parent.parent)
-    forced = subprocess.run(
-        [sys.executable, "-c", "import ccftable; print(ccftable.isa())"],
-        env={**os.environ, "CCF_ISA": "baseline", "PYTHONPATH": package_parent},
-        capture_output=True,
-        text=True,
-        check=True,
-    )
-    assert forced.stdout.strip() == "baseline"
+def test_the_instruction_set_is_reported():
+    assert ccftable.isa() in ("baseline", "v3", "v4")

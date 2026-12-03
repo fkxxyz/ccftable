@@ -147,13 +147,18 @@ docs/            design.md  guide/
 - C++20, hidden symbols, little-endian only (a `static_assert`), `-O3 -funroll-loops -ffp-contract=off` (a stored value
   must not depend on a fused multiply-add). x86-64 builds default to `-march=x86-64-v2` (SSE4.2 and POPCNT, CPUs from
   2009; `CCF_MARCH` overrides it); aarch64 uses the default. Two source files carry almost all decode time, the
-  modelled-column loop (`tans_decode.cpp`) and the byte-plane pass (`planes_decode.cpp`); each is compiled twice, once
-  for the baseline and once for x86-64-v3 (AVX2, BMI, BMI2, FMA, MOVBE: CPUs from 2013), and the library runs the second
-  copy when the CPU has all of those (`core/src/codec/isa.hpp`; `ccf_isa()` says which, `CCF_ISA=baseline` forces the
-  baseline). Both copies are one source and give the same bits, which every test and a digest of 600 real files confirm
-  in both modes. Measured against the baseline: 18% faster on a tick day, 7% to 12% on bars and quotes, 2% on a
-  column table, within 2% of a whole library built for v3; AVX-512 was slower on the modelled loop and 3 points
-  better on planes, so it is not used. A build that already targets v3 or newer (`CCF_MARCH=native`) has one copy.
+  modelled-column loop (`tans_decode.cpp`) and the byte-plane pass (`planes_decode.cpp`), and each is compiled again for
+  newer CPUs (`core/src/codec/isa.hpp`): a copy for x86-64-v3 (AVX2, BMI, BMI2, FMA, MOVBE: CPUs from 2013) that runs
+  where the CPU has all of those, and, for the byte-plane pass only, a copy for x86-64-v4 (AVX-512) that runs where the
+  CPU also has AVX512_VBMI2, which leaves out the Skylake-SP and Cascade Lake servers whose clocks drop under AVX-512
+  load. `ccf_isa()` says which copy runs and `CCF_ISA=baseline|v3|v4` caps the choice. Every copy is one source and gives
+  the same bits, which every test, the sanitizers and a digest of 600 real files confirm in every mode. Measured against
+  the baseline: 18% faster on a tick day, 7% to 12% on bars and quotes, 2% on a column table, and within 0 to 4% of a
+  whole library built for the machine (`-march=native`); the byte-plane tables (bars, columns) are at or ahead of it
+  with the v4 copy. Tried and left out: scheduling for a specific core (`-mtune`: no gain, and a function-level target
+  that changes it stops its inline helpers from inlining, 45% slower), a v4 copy of the modelled loop (slower), and
+  copies of the smaller decode functions (no measurable gain). A build that already targets v3 or newer
+  (`CCF_MARCH=native`) has fewer copies.
   `CCF_SYSTEM_ZSTD=ON`
   links the distribution's libzstd instead of the vendored copy.
 - The library is linked statically against libstdc++ and exports only the eighteen `ccf_` functions (a version script),

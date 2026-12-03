@@ -108,8 +108,9 @@ typedef struct ccf_entry {
 
 int32_t ccf_abi_version(void);
 const char *ccf_last_error(void);
-/* The instruction set the decode loops run on: "baseline" or "v3" (x86-64-v3). The library picks the fastest the CPU
- * supports; the environment variable CCF_ISA=baseline forces the baseline. Both give the same bits. */
+/* The newest instruction set the decode loops run on: "baseline", "v3" (x86-64-v3) or "v4" (AVX-512; only the byte-plane
+ * pass has a v4 copy, the rest runs v3). The library picks the newest the CPU supports; the environment variable
+ * CCF_ISA=baseline|v3|v4 caps the choice. Every copy gives the same bits. */
 const char *ccf_isa(void);
 
 /* Text out of the library goes to the caller's buffer and returns the length it needs (excluding the terminator); a

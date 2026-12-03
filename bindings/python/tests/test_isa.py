@@ -1,8 +1,8 @@
-"""The two copies of the decode loops (`ccftable.isa()`: "v3" and "baseline") give the same bits.
+"""Every copy of the decode loops (`ccftable.isa()`: "v4", "v3", "baseline") gives the same bits.
 
-The library runs the fastest copy the CPU supports and `CCF_ISA=baseline` forces the other. A table is written once (the
-writer checks it against its input), then read by one child process of each kind, and the digests of every column, stored
-and as values, must be equal. On a CPU without the v3 instructions both children run the baseline.
+The library runs the newest copy the CPU supports and `CCF_ISA=baseline|v3|v4` caps the choice. A table is written once
+(the writer checks it against its input), then read by one child process for each cap, and the digests of every column,
+stored and as values, must be equal. On a CPU without the newer instructions the children simply run what it has.
 """
 
 import hashlib
@@ -32,17 +32,24 @@ print(ccftable.isa(), h.hexdigest())
 """
 
 
-def cpu_has_v3() -> bool:
-    """Whether /proc/cpuinfo lists the features the second copy needs (False where there is no such file)."""
+def cpu_level() -> str:
+    """The newest copy /proc/cpuinfo says this CPU can run: the features of v3, and of v4 with AVX512_VBMI2 ("baseline"
+    where there is no such file or the machine is not x86-64 Linux)."""
+    if sys.platform != "linux" or os.uname().machine != "x86_64":
+        return "baseline"
     try:
-        flags = next(
-            line
-            for line in Path("/proc/cpuinfo").read_text().splitlines()
-            if line.startswith("flags")
-        ).split()
+        flags = set(
+            next(
+                line
+                for line in Path("/proc/cpuinfo").read_text().splitlines()
+                if line.startswith("flags")
+            ).split()
+        )
     except (OSError, StopIteration):
-        return False
-    return {"avx2", "bmi1", "bmi2", "fma", "movbe", "f16c"} <= set(flags)
+        return "baseline"
+    v3 = {"avx2", "bmi1", "bmi2", "fma", "movbe", "f16c"}
+    v4 = {"avx512f", "avx512bw", "avx512cd", "avx512dq", "avx512vl", "avx512_vbmi2"}
+    return "v4" if v3 <= flags and v4 <= flags else "v3" if v3 <= flags else "baseline"
 
 
 def bars(rows, rng):
@@ -136,18 +143,22 @@ def test_both_copies_read_the_same_bits_the_writer_was_given(tmp_path, make, row
     path.write_bytes(ccftable.dumps(schema, columns, chunk_rows=100_000))
 
     def read(**env):
+        # `CCF_ISA` is the test's to set: whatever this process was started with does not leak into the default read.
+        base = {k: v for k, v in os.environ.items() if k != "CCF_ISA"}
         out = subprocess.run(
             [sys.executable, "-c", READER, str(path)],
-            env={**os.environ, "PYTHONPATH": PACKAGE_PARENT, **env},
+            env={**base, "PYTHONPATH": PACKAGE_PARENT, **env},
             capture_output=True,
             text=True,
             check=True,
         ).stdout.split()
         return out
 
-    default, baseline = read(), read(CCF_ISA="baseline")
-    assert baseline[0] == "baseline"
-    # A machine that can run the second copy must run it here, or this test would compare the baseline with itself.
-    if cpu_has_v3() and sys.platform == "linux" and os.uname().machine == "x86_64":
-        assert default[0] == "v3"
-    assert default[1] == baseline[1]
+    reads = {cap: read(CCF_ISA=cap) for cap in ("baseline", "v3", "v4")}
+    default = read()
+    # A machine that can run a copy must run it here, or this test would compare a copy with itself.
+    assert default[0] == cpu_level()
+    assert reads["baseline"][0] == "baseline"
+    assert reads["v3"][0] == ("baseline" if cpu_level() == "baseline" else "v3")
+    assert reads["v4"][0] == cpu_level()
+    assert {digest for _, digest in [default, *reads.values()]} == {default[1]}

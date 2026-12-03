@@ -28,8 +28,8 @@ The application's switch to this package is tracked in the application's reposit
   (its system disk has too little room to install one) and no manylinux image.
 - Fuzzing so far is local, on x86-64: about 20 million executions over `fuzz_open`, `fuzz_frames`, `fuzz_schema` and
   `fuzz_encode` (15 minutes each, on 2 to 8 workers) found nothing. The coders see hostile bytes only through
-  `fuzz_frames` and `engine_test`; the codec's own negative tests port the second reader's mutations. The second
-  (x86-64-v3) copy of the decode loops was then run on its own: sanitizers and TSan on every test, and a minute on each
-  target in both modes (1.7 million executions), found nothing.
+  `fuzz_frames` and `engine_test`; the codec's own negative tests port the second reader's mutations. The copies
+  of the decode loops (x86-64-v3, and AVX-512 for the byte-plane pass) were then run on their own: sanitizers and TSan on
+  every test, and a minute on each target in every mode (2 million executions), found nothing.
 - Another public format with the same niche exists (Lastra; tparquet with pcodec); the benchmark must show where this
   one stands.

@@ -380,7 +380,7 @@ def normalize(schema: Mapping | str) -> dict:
 
 
 def isa() -> str:
-    """The instruction set the decode loops run on, "baseline" or "v3" (x86-64-v3): the fastest the CPU supports.
-    The environment variable `CCF_ISA=baseline` forces the baseline; both give the same bits.
-    """
+    """The newest instruction set the decode loops run on: "baseline", "v3" (x86-64-v3) or "v4" (AVX-512; only the
+    byte-plane pass has a v4 copy, the rest runs v3). The environment variable `CCF_ISA=baseline|v3|v4` caps the choice;
+    every copy gives the same bits."""
     return ffi.string(lib.ccf_isa()).decode()
