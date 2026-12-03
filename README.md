@@ -12,7 +12,7 @@ column on a decimal grid must hold exactly those decimals (`np.round(x, 2)`, not
 value is refused, never stored approximately.
 
 ```
-pip install ccftable          # Python 3.9+, numpy; wheels for Linux (x86-64, aarch64) and macOS (arm64)
+pip install git+https://github.com/fkxxyz/ccftable   # Python 3.9+, numpy; builds the C++ core (a C++20 compiler and CMake)
 ```
 
 ```python
