@@ -21,9 +21,14 @@ jobs:
       - run: pip install numpy cffi pytest
       - run: cmake -S core -B build -G Ninja && cmake --build build && ctest --test-dir build --output-on-failure
         if: runner.os == 'Linux'
+      - name: the tests again on the baseline copy of the decode loops
+        run: CCF_ISA=baseline ctest --test-dir build --output-on-failure
+        if: runner.os == 'Linux'
       - run: cmake -S core -B build && cmake --build build -j4 && ctest --test-dir build --output-on-failure
         if: runner.os == 'macOS'
       - run: CCF_LIBRARY=$PWD/build/libccf.so python -m pytest bindings/python/tests -q
+        if: runner.os == 'Linux'
+      - run: CCF_ISA=baseline CCF_LIBRARY=$PWD/build/libccf.so python -m pytest bindings/python/tests -q
         if: runner.os == 'Linux'
       - run: CCF_LIBRARY=$PWD/build/libccf.dylib python -m pytest bindings/python/tests -q
         if: runner.os == 'macOS'
@@ -43,6 +48,7 @@ jobs:
           cmake -S core -B build -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo -DCCF_SANITIZE=${{ matrix.sanitize }}
           -DCMAKE_CXX_COMPILER=${{ matrix.cxx }} -DCMAKE_C_COMPILER=${{ matrix.cc }}
       - run: cmake --build build && ctest --test-dir build --output-on-failure
+      - run: CCF_ISA=baseline ctest --test-dir build --output-on-failure
 
   fuzz-regressions:
     # Every input a fuzzer ever broke is replayed on every change (core/fuzz/regressions/<target>/).
@@ -53,7 +59,9 @@ jobs:
       - run: cmake --build build --target fuzz_open fuzz_schema fuzz_encode fuzz_frames
       - run: |
           for target in open schema encode frames; do
-            [ -d core/fuzz/regressions/$target ] && build/fuzz/fuzz_$target core/fuzz/regressions/$target/* || true
+            [ -d core/fuzz/regressions/$target ] || continue
+            build/fuzz/fuzz_$target core/fuzz/regressions/$target/*
+            CCF_ISA=baseline build/fuzz/fuzz_$target core/fuzz/regressions/$target/*
           done
 
   wheels:

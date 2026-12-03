@@ -1,4 +1,5 @@
-# Nightly: each libFuzzer target runs for twenty minutes from the conformance corpus and its own saved corpus. A crash
+# Nightly: each libFuzzer target runs for twenty minutes from the conformance corpus and its own saved corpus, once on
+# the fastest decode loops the runner's CPU supports and once forced to the baseline copy (`CCF_ISA=baseline`). A crash
 # fails the job and uploads the input; the fix commits it to core/fuzz/regressions/<target>/.
 name: fuzz
 
@@ -14,6 +15,7 @@ jobs:
       fail-fast: false
       matrix:
         target: [open, schema, encode, frames]
+        isa: [default, baseline]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -25,15 +27,16 @@ jobs:
       - uses: actions/cache@v4
         with:
           path: corpus
-          key: fuzz-${{ matrix.target }}-${{ github.run_id }}
-          restore-keys: fuzz-${{ matrix.target }}-
+          key: fuzz-${{ matrix.target }}-${{ matrix.isa }}-${{ github.run_id }}
+          restore-keys: fuzz-${{ matrix.target }}-${{ matrix.isa }}-
       - run: |
           mkdir -p corpus
+          [ "${{ matrix.isa }}" = baseline ] && export CCF_ISA=baseline
           build/fuzz/fuzz_${{ matrix.target }} -max_total_time=1200 -rss_limit_mb=3072 -max_len=65536 corpus seeds/${{ matrix.target }}
       - uses: actions/upload-artifact@v4
         if: failure()
         with:
-          name: crash-${{ matrix.target }}
+          name: crash-${{ matrix.target }}-${{ matrix.isa }}
           path: |
             crash-*
             oom-*
