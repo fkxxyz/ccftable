@@ -6,9 +6,9 @@ is closed and this file when none is left.
 1. **One clean fuzz run.** `ci.yml` is green on Linux x86-64 and aarch64, macOS arm64 and Windows x64 (sanitizers, TSan,
    fuzz-corpus replay, wheels built and tested by cibuildwheel). Closed when the nightly `fuzz.yml` has run on every
    `CCF_ISA` mode and found nothing.
-2. **Distributable wheels.** The package is not on PyPI; it installs from the repository, which builds the core. Wheels
-   from CI would save the compiler: attach them to a tagged GitHub release. Closed by a clean environment installing a
-   wheel from that release and running the README example. Publishing to PyPI later needs only trusted publishing.
+2. **The first release.** `release.yml` builds the wheels and the source archive on a `vX.Y.Z` tag and publishes them as
+   a GitHub release (no PyPI; trusted publishing would be one more job). Closed by a clean environment installing the
+   wheel from that release with `--find-links` and running the README example.
 3. **The benchmark** against Pcodec, Parquet and Lastra, over public data. Closed by a recipe in `bench/` and its numbers.
 
 ## Known gaps
