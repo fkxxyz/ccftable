@@ -3,13 +3,7 @@
 **Status: remaining work of the design in [design.md](design.md).** Each step names what closes it. Delete a step when it
 is closed and this file when none is left.
 
-1. **One clean fuzz run.** `ci.yml` is green on Linux x86-64 and aarch64, macOS arm64 and Windows x64 (sanitizers, TSan,
-   fuzz-corpus replay, wheels built and tested by cibuildwheel). Closed when the nightly `fuzz.yml` has run on every
-   `CCF_ISA` mode and found nothing.
-2. **The first release.** `release.yml` builds the wheels and the source archive on a `vX.Y.Z` tag and publishes them as
-   a GitHub release (no PyPI; trusted publishing would be one more job). Closed by a clean environment installing the
-   wheel from that release with `--find-links` and running the README example.
-3. **The comparison beyond crypto bars.** `bench/` compares bars against Pcodec, Parquet, DuckDB, zstd and others (README).
+1. **The comparison beyond crypto bars.** `bench/` compares bars against Pcodec, Parquet, DuckDB, zstd and others (README).
    Lastra, trade ticks, and a series on a coarser grid (a stock or a currency pair) are not in it. Closed by their results
    in `bench/results/` and a line each in the README.
 

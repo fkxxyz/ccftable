@@ -1,6 +1,6 @@
 # Design
 
-**Status: implemented and tested by CI on every tier; the fuzz run, distributable wheels and the benchmark remain ([roadmap.md](roadmap.md)).** The format itself is `spec/`; this document is the architecture
+**Status: implemented, tested by CI on every tier and released ([roadmap.md](roadmap.md) holds what remains).** The format itself is `spec/`; this document is the architecture
 of what implements it and how it is built, tested and shipped.
 
 ## Layers
@@ -165,7 +165,8 @@ docs/            design.md  roadmap.md
   x64 with MSVC, whose constructs (`always_inline`, the export attribute, GCC pragmas) sit behind macros in
   `core/src/common.hpp` and `api.cpp`, and whose flags have their own branch in `core/CMakeLists.txt`. No code of the
   core uses POSIX calls; the Python package maps files with `mmap`, which exists on Windows.
-- Wheels by cibuildwheel; a tagged GitHub release carries them, and PyPI (trusted publishing, TestPyPI first) is possible when wanted. Semantic versions for the package and the
+- Wheels by cibuildwheel on a `vX.Y.Z` tag (`release.yml`), attached to a GitHub release with the source archive; PyPI
+  (trusted publishing, TestPyPI first) would be one more job when wanted. Semantic versions for the package and the
   ABI; the format has its own `version`.
 - Compiler-specific constructs live behind macros in one header; no application include path leaks into the core.
 
