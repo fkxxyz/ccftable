@@ -44,7 +44,7 @@ Speed: the decode loops run on the newest instructions the CPU has, chosen when 
 2013), and AVX-512 for the byte-plane pass on CPUs that have AVX512_VBMI2. One wheel is therefore fast everywhere, and
 `ccftable.isa()` says which one runs (`"baseline"`, `"v3"` or `"v4"`). Every one gives the same bits; `CCF_ISA=baseline|v3|v4`
 in the environment caps the choice. On a CPU with them, decoding is 6 to 10% faster than the baseline build and within a
-few percent of a build for that machine (`CCF_MARCH=native pip install --no-binary ccftable ccftable`), which is no longer
+few percent of a build for that machine (`CCF_MARCH=native pip install git+https://github.com/fkxxyz/ccftable`), which is no longer
 needed for speed.
 
 Command line: `python -m ccftable info FILE`, `verify FILE...`, `export FILE -o out.csv`, `pack in.csv out.ccf`.
