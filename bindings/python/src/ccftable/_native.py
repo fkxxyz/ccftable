@@ -26,6 +26,7 @@ def _cdef(text: str) -> str:
     text = re.sub(r"/\*.*?\*/", "", text, flags=re.S)
     text = re.sub(r"^\s*#.*$", "", text, flags=re.M)
     text = re.sub(r'extern "C" \{', "", text)
+    text = text.replace("CCF_API ", "")
     return text.replace("\n}\n", "\n")
 
 

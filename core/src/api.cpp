@@ -10,8 +10,10 @@
 #include "engine/file.hpp"
 #include "schema/schema.hpp"
 
+// The header's CCF_API carries the export on Windows; elsewhere the definition says it, and the version script keeps
+// everything else hidden.
 #if defined(_WIN32)
-#define CCF_EXPORT extern "C" __declspec(dllexport)
+#define CCF_EXPORT extern "C"
 #else
 #define CCF_EXPORT extern "C" __attribute__((visibility("default")))
 #endif
