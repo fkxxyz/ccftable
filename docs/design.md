@@ -146,12 +146,17 @@ docs/            design.md  guide/
   every Python, because the library is loaded with cffi and touches no Python ABI.
 - C++20, hidden symbols, little-endian only (a `static_assert`), `-O3 -funroll-loops -ffp-contract=off` (a stored value
   must not depend on a fused multiply-add). x86-64 builds default to `-march=x86-64-v2` (SSE4.2 and POPCNT, CPUs from
-  2009; `CCF_MARCH` overrides it); aarch64 uses the default. On byte-plane tables `x86-64-v3` decodes 7% and
-  `-march=native` (AVX-512 here) 20% faster than the baseline. The wheel ships the baseline only, because one library
-  that runs everywhere is worth more than 7%, and a runtime-dispatched second copy is more code than a user who wants
-  the last 20% needs: `CCF_MARCH=native pip install --no-binary ccftable ccftable` builds it. `CCF_SYSTEM_ZSTD=ON`
+  2009; `CCF_MARCH` overrides it); aarch64 uses the default. Two source files carry almost all decode time, the
+  modelled-column loop (`tans_decode.cpp`) and the byte-plane pass (`planes_decode.cpp`); each is compiled twice, once
+  for the baseline and once for x86-64-v3 (AVX2, BMI, BMI2, FMA, MOVBE: CPUs from 2013), and the library runs the second
+  copy when the CPU has all of those (`core/src/codec/isa.hpp`; `ccf_isa()` says which, `CCF_ISA=baseline` forces the
+  baseline). Both copies are one source and give the same bits, which every test and a digest of 600 real files confirm
+  in both modes. Measured against the baseline: 18% faster on a tick day, 7% to 12% on bars and quotes, 2% on a
+  column table, within 2% of a whole library built for v3; AVX-512 was slower on the modelled loop and 3 points
+  better on planes, so it is not used. A build that already targets v3 or newer (`CCF_MARCH=native`) has one copy.
+  `CCF_SYSTEM_ZSTD=ON`
   links the distribution's libzstd instead of the vendored copy.
-- The library is linked statically against libstdc++ and exports only the seventeen `ccf_` functions (a version script),
+- The library is linked statically against libstdc++ and exports only the eighteen `ccf_` functions (a version script),
   so the wheel depends on libc alone and cannot clash with the application's zstd.
 - Tier 1 (tested, wheels): manylinux x86_64, manylinux aarch64, macOS arm64. Tier 2 (built when CI is green): Windows
   x64 with MSVC, whose constructs (`always_inline`, the export attribute, GCC pragmas) sit behind macros in

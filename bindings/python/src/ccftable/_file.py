@@ -377,3 +377,10 @@ def normalize(schema: Mapping | str) -> dict:
     """The canonical form of a valid schema (defaults omitted); raises `SchemaError` when it is not valid."""
     raw = (schema if isinstance(schema, str) else json.dumps(schema)).encode()
     return json.loads(text(lib.ccf_schema_normalize, raw, len(raw)))
+
+
+def isa() -> str:
+    """The instruction set the decode loops run on, "baseline" or "v3" (x86-64-v3): the fastest the CPU supports.
+    The environment variable `CCF_ISA=baseline` forces the baseline; both give the same bits.
+    """
+    return ffi.string(lib.ccf_isa()).decode()

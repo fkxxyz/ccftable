@@ -6,6 +6,7 @@
 
 #include "ccf.h"
 #include "codec/destination.hpp"
+#include "codec/isa.hpp"
 #include "engine/file.hpp"
 #include "schema/schema.hpp"
 
@@ -101,6 +102,11 @@ int32_t slot_type(int32_t type)
 CCF_EXPORT int32_t ccf_abi_version(void)
 {
     return ABI_VERSION;
+}
+
+CCF_EXPORT const char *ccf_isa(void)
+{
+    return ccf::use_v3() ? "v3" : "baseline";
 }
 
 CCF_EXPORT const char *ccf_last_error(void)
