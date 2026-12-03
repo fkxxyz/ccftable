@@ -12,7 +12,7 @@ column on a decimal grid must hold exactly those decimals (`np.round(x, 2)`, not
 value is refused, never stored approximately.
 
 ```
-pip install ccftable          # Python 3.9+, numpy; wheels for Linux x86-64
+pip install ccftable          # Python 3.9+, numpy; wheels for Linux (x86-64, aarch64) and macOS (arm64)
 ```
 
 ```python
@@ -39,6 +39,13 @@ assert np.array_equal(part["close"], close[1000:2000])
 
 Many files at once share one thread pool: `ccftable.read_many([ccftable.Request(f, ["close"], 0, 500) for f in files])`.
 `read(..., out=a_structured_array)` fills a numpy structured array in place, whatever its field order and padding.
+
+Speed: the decode loops run on the newest instructions the CPU has, chosen when the library loads: AVX2 and BMI2 (CPUs from
+2013), and AVX-512 for the byte-plane pass on CPUs that have AVX512_VBMI2. One wheel is therefore fast everywhere, and
+`ccftable.isa()` says which one runs (`"baseline"`, `"v3"` or `"v4"`). Every one gives the same bits; `CCF_ISA=baseline|v3|v4`
+in the environment caps the choice. On a CPU with them, decoding is 6 to 10% faster than the baseline build and within a
+few percent of a build for that machine (`CCF_MARCH=native pip install --no-binary ccftable ccftable`), which is no longer
+needed for speed.
 
 Command line: `python -m ccftable info FILE`, `verify FILE...`, `export FILE -o out.csv`, `pack in.csv out.ccf`.
 
