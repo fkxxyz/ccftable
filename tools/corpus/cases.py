@@ -151,7 +151,7 @@ case("int-grids", "fixed grids 0, 2, 8, 12 and per-chunk grids that differ betwe
      plain_schema(_columns), _grids, chunk_rows=250)
 
 _big = np.random.default_rng(10).integers(-(1 << 50), 1 << 50, 300)
-_swing = np.where(np.arange(300) % 2 == 0, np.iinfo(np.int64).min, np.iinfo(np.int64).max)
+_swing = np.where(np.arange(300) % 2 == 0, np.int64(np.iinfo(np.int64).min), np.int64(np.iinfo(np.int64).max))
 case("int-extremes", "stored integers near 2^50 on grid 9 and large ones on grid 12, and a column alternating between the extremes of i64 so "
      "that every anchored step wraps",
      plain_schema([column("g9", integer(8, 1, 9), anchor("g9"), planes(1)),
@@ -178,7 +178,7 @@ _shapes = [
     ("p_max", anchor("low", "max", "high", lag=0), planes(1), walk(15, 1200)),
     ("p_min_sub", anchor("low", "min", "high", lag=0, sign=-1), planes(1), walk(16, 1200)),
     ("p_bias_scale", anchor("p_bias_scale", bias=7, scale=7), planes(1),
-     7 * np.arange(1, 1201) + 7 * np.cumsum(np.random.default_rng(17).integers(-3, 4, 1200))),
+     7 * np.arange(1, 1201, dtype=np.int64) + 7 * np.cumsum(np.random.default_rng(17).integers(-3, 4, 1200))),
 ]
 case("anchors", "every anchor shape over five chunks of 256 rows",
      plain_schema([column("low", None, None, planes(1)), column("high", None, None, planes(1)),
