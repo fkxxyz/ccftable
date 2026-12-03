@@ -52,7 +52,7 @@ one kernel, one sentence in the spec and one generated conformance file; it edit
 Seventeen functions over fixed structures that never grow with a word (`core/include/ccf.h` is the contract):
 
 ```
-ccf_abi_version  ccf_last_error  ccf_free
+ccf_abi_version  ccf_last_error  ccf_isa  ccf_free
 ccf_vocabulary  ccf_schema_normalize  ccf_encode
 ccf_open  ccf_close  ccf_file_info  ccf_file_column  ccf_file_schema  ccf_file_metadata_count  ccf_file_metadata
 ccf_file_index_range  ccf_range_rows  ccf_read  ccf_verify
