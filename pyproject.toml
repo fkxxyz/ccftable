@@ -16,6 +16,10 @@ classifiers = [
   "Programming Language :: Python :: 3",
 ]
 
+[project.urls]
+Homepage = "https://github.com/fkxxyz/ccftable"
+Issues = "https://github.com/fkxxyz/ccftable/issues"
+
 [project.optional-dependencies]
 test = ["pytest"]
 
