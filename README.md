@@ -21,7 +21,7 @@ import ccftable
 from ccftable import presets
 
 rows = 100_000
-t = 1_700_000_000_000 + 60_000 * np.arange(rows)
+t = 1_700_000_000_000 + 60_000 * np.arange(rows, dtype=np.int64)
 close = np.round(100 + np.cumsum(np.random.default_rng(0).normal(0, 0.05, rows)), 2)
 table = {"timestamp": t, "open": close, "high": np.round(close + 0.05, 2), "low": np.round(close - 0.05, 2), "close": close,
          "volume": np.round(np.random.default_rng(1).exponential(10, rows), 1)}
