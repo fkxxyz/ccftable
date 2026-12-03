@@ -1,6 +1,6 @@
 # CCF modelled coder: the `tans` frame
 
-**Status: draft for M0.** The container is [format.md](format.md); the declaration, the words' parameters, anchors and
+The container is [format.md](format.md); the declaration, the words' parameters, anchors and
 the `planes` and `step` frames are [declaration.md](declaration.md). This chapter specifies everything that makes a
 column coded by `tans.size-class`, `tans.rank` or `tans.direct` decodable: the symbol tokens, the contexts, the model,
 the frame of form 1, and the `book` predict word, which is valid only with these coders. MUST, MUST NOT, SHOULD and MAY

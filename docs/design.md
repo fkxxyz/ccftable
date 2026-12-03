@@ -1,7 +1,7 @@
 # Design
 
-**Status: the core and a test binding are implemented (2026-12-02); the Python package, wheels, hardening and release remain ([roadmap.md](roadmap.md)).** The format itself is `spec/`; this document is the
-architecture of what implements it and how it is built, tested and shipped.
+**Status: implemented; the first CI run and the release remain ([roadmap.md](roadmap.md)).** The format itself is `spec/`; this document is the architecture
+of what implements it and how it is built, tested and shipped.
 
 ## Layers
 
@@ -108,6 +108,7 @@ ccftable.write(path, schema, table, chunk_rows=0, metadata=None)  # atomic; dump
 ccftable.words.value.int(bytes=8, grid="block") ...        # generated from the vocabulary at import
 ccftable.presets.ohlcv(interval=...)   ccftable.presets.trades(price_grid=...)
 ccftable.infer(table, index=None)          # a schema that stores the table exactly, byte planes only
+ccftable.isa()                             # the instruction set the decode loops run on, see Build
 python -m ccftable info | verify | export | pack
 ```
 
@@ -130,14 +131,14 @@ python -m ccftable info | verify | export | pack
 ## Repository
 
 ```
-README.md  AGENTS.md  LICENSE(Apache-2.0)  SECURITY.md
+README.md  AGENTS.md  LICENSE(Apache-2.0)
 spec/            format.md declaration.md tans.md vocabulary.md(generated) conformance/
 core/            see above, with core/tests
 pyproject.toml   the package (scikit-build-core builds `core/` into it)
 bindings/python/ src/ccftable/  tests/
-bench/           reproducible benchmark with a recipe for its public data
-tools/           corpus, stub and reference generators
-docs/            design.md  guide/
+bench/           benchmarks (`infer_vs_planes.py`; the comparison with other formats is on the roadmap)
+tools/           the corpus generator, the second reader, the vocabulary reference and the fuzz seeds
+docs/            design.md  roadmap.md
 ```
 
 ## Build and distribution
@@ -146,21 +147,17 @@ docs/            design.md  guide/
   every Python, because the library is loaded with cffi and touches no Python ABI.
 - C++20, hidden symbols, little-endian only (a `static_assert`), `-O3 -funroll-loops -ffp-contract=off` (a stored value
   must not depend on a fused multiply-add). x86-64 builds default to `-march=x86-64-v2` (SSE4.2 and POPCNT, CPUs from
-  2009; `CCF_MARCH` overrides it); aarch64 uses the default. Two source files carry almost all decode time, the
-  modelled-column loop (`tans_decode.cpp`) and the byte-plane pass (`planes_decode.cpp`), and each is compiled again for
-  newer CPUs (`core/src/codec/isa.hpp`): a copy for x86-64-v3 (AVX2, BMI, BMI2, FMA, MOVBE: CPUs from 2013) that runs
-  where the CPU has all of those, and, for the byte-plane pass only, a copy for x86-64-v4 (AVX-512) that runs where the
-  CPU also has AVX512_VBMI2, which leaves out the Skylake-SP and Cascade Lake servers whose clocks drop under AVX-512
-  load. `ccf_isa()` says which copy runs and `CCF_ISA=baseline|v3|v4` caps the choice. Every copy is one source and gives
-  the same bits, which every test, the sanitizers and a digest of 600 real files confirm in every mode. Measured against
-  the baseline: 18% faster on a tick day, 7% to 12% on bars and quotes, 2% on a column table, and within 0 to 4% of a
-  whole library built for the machine (`-march=native`); the byte-plane tables (bars, columns) are at or ahead of it
-  with the v4 copy. Tried and left out: scheduling for a specific core (`-mtune`: no gain, and a function-level target
-  that changes it stops its inline helpers from inlining, 45% slower), a v4 copy of the modelled loop (slower), and
-  copies of the smaller decode functions (no measurable gain). A build that already targets v3 or newer
-  (`CCF_MARCH=native`) has fewer copies.
-  `CCF_SYSTEM_ZSTD=ON`
-  links the distribution's libzstd instead of the vendored copy.
+  2009; `CCF_MARCH` overrides it); aarch64 uses the default. `CCF_SYSTEM_ZSTD=ON` links the distribution's libzstd instead
+  of the vendored copy.
+- **Copies of the hot loops, chosen at load.** Two source files carry almost all decode time, the modelled-column loop
+  (`tans_decode.cpp`) and the byte-plane pass (`planes_decode.cpp`). Each is compiled again for newer x86-64 CPUs
+  (`core/src/codec/isa.hpp`): a copy for x86-64-v3 (AVX2, BMI, BMI2, FMA, MOVBE: CPUs from 2013) runs where the CPU has
+  all of those, and a copy of the byte-plane pass for x86-64-v4 (AVX-512) runs where the CPU also has AVX512_VBMI2, which
+  leaves out the Skylake-SP and Cascade Lake servers whose clocks drop under AVX-512 load. One wheel is therefore fast
+  everywhere. `ccf_isa()` says which copy runs and `CCF_ISA=baseline|v3|v4` caps the choice. Every copy is one source
+  and gives the same bits, and every test, the sanitizers and the fuzz targets run in every mode (gates 4 and 5). A build
+  that already targets v3 or newer (`CCF_MARCH=native`) has fewer copies. The measured gain is 6 to 10% on real files
+  against the baseline, with its inputs recorded in the application's evidence ([roadmap.md](roadmap.md)).
 - The library is linked statically against libstdc++ and exports only the eighteen `ccf_` functions (a version script),
   so the wheel depends on libc alone and cannot clash with the application's zstd.
 - Tier 1 (tested, wheels): manylinux x86_64, manylinux aarch64, macOS arm64. Tier 2 (built when CI is green): Windows
@@ -180,7 +177,8 @@ docs/            design.md  guide/
    the negative corpus.
 2. **Vocabulary-derived round trip**: every word, every parameter edge, every legal combination.
 3. **Negative corpus**: every malformed file is refused with its error class and never crashes.
-4. **Sanitizers**: AddressSanitizer with UBSan (gcc) and ThreadSanitizer (clang) over every C++ test (`-DCCF_SANITIZE=`).
+4. **Sanitizers**: AddressSanitizer with UBSan (gcc) and ThreadSanitizer (clang) over every C++ test (`-DCCF_SANITIZE=`),
+   each with `CCF_ISA` at `baseline`, `v3` and `v4`.
    `engine_test` reads every corpus file at several worker counts, in a batch, in windows and from eight threads at
    once, and writes each back at 1, 2 and 8 workers: the bytes must not depend on the thread count and must equal the
    corpus file.
@@ -189,12 +187,14 @@ docs/            design.md  guide/
    `fuzz_frames` (any bytes as the body of one frame, wrapped in a valid zstd frame and put in place of a chunk of a corpus
    file, so every coder meets hostile input), `fuzz_schema` (any text: refused, or normalises to a fixed point), `fuzz_encode` (a schema and a table: refused,
    or written, read back and opened). A call may refuse; it may not crash, run out of memory, or return the internal
-   status. Seeds come from gate 1 (`tools/fuzz_seeds.py`), nightly runs are in `.github/workflows/fuzz.yml`, and every
+   status. Each target runs in every `CCF_ISA` mode. Seeds come from gate 1 (`tools/fuzz_seeds.py`), nightly runs are in `.github/workflows/fuzz.yml`, and every
    input that ever broke a target is kept in `core/fuzz/regressions/` and replayed by every CI run.
 6. **Size and speed budget** on `bench/`: no release is larger or slower than the one before beyond declared noise.
-   A pull request records the numbers; a release is blocked by them. The benchmark compares against Pcodec, Parquet and
-   Lastra, and prints a ratio only beside the absolute figures it came from.
+   A pull request records the numbers; a release is blocked by them. The release's benchmark compares against Pcodec,
+   Parquet and Lastra, and prints a ratio only beside the absolute figures it came from.
 7. **Documentation**: the README example runs as a test; the generated reference is checked for freshness.
+8. **Decode copies agree**: a Python test reads two tables (bars, and one holding every shape of the modelled loop) at 1
+   to 300,000 rows under each `CCF_ISA` cap and requires identical digests of every column.
 
 ## Decisions
 
@@ -207,3 +207,5 @@ docs/            design.md  guide/
 | Whole-table encode | Streaming append: the model needs every row | a user who needs streaming |
 | Presets live in the package | An application-owned copy per user | presets need frequent change |
 | Version 1 readable forever from the first release | A draft version: files from it cannot be told apart later | none |
+| Two hot loops compiled again for newer CPUs and chosen at load | A wheel per CPU level; a source build for speed; copies of every decode function (no measurable gain beyond the two loops) | a function that profiles as hot |
+| No scheduling for a specific core (`-mtune`), no AVX-512 copy of the modelled loop | `-mtune` as a function target stops the compiler inlining the helpers that were not tuned with it (45% slower); the AVX-512 copy of the modelled loop is slower than v3 | a measurement on another CPU |

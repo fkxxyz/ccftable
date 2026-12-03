@@ -1,6 +1,6 @@
 # CCF container format, layout 1
 
-**Status: draft for M0; frozen when the first release is published.** This chapter specifies the bytes of a file and what
+**Status: layout 1, frozen at the first release; a change to these bytes after it is a new `version`.** This chapter specifies the bytes of a file and what
 a reader must do with them. [declaration.md](declaration.md) specifies the column declaration and the `planes` and
 `step` frames; [tans.md](tans.md) specifies the modelled coder. The key words MUST, MUST NOT, SHOULD and MAY are used as
 in RFC 2119.

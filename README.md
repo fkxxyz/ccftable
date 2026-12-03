@@ -5,7 +5,7 @@ A compact, exact, columnar file format for numeric tables, with a fast codec tha
 Each column is stored as integers on a decimal grid, as a step from a neighbouring value, entropy-coded in independent
 chunks. A range read decodes only the chunks it touches, a decode splits across cores, and every value comes back
 bit-exact. It is built for prices, quantities, time stamps and other short-decimal series; any other number is stored
-exactly but gains less. The market data measured takes 8 to 33% of its raw size (see [bench/](bench/)).
+exactly but gains less. The market data measured takes 8 to 33% of its raw size.
 
 Scope: numeric columns only, no nulls, a whole table encoded in one call. Large archives are many files. A float
 column on a decimal grid must hold exactly those decimals (`np.round(x, 2)`, not `x + 0.05`); a write that would alter a
