@@ -3,7 +3,14 @@
 **Status: remaining work of the design in [design.md](design.md).** Each step names what closes it. Delete a step when it
 is closed and this file when none is left.
 
-1. **The comparison beyond one crypto instrument.** `bench/` compares bars and aggregate trades against Pcodec, Parquet,
+1. **The container ([spec/container.md](../spec/container.md)).** An archive of many small tables is read at a disk's
+   seek rate, not its sequential rate, so the spec states a file that holds many CCF files unchanged, in numbered slots.
+   Closed by: the core parses and builds the header and slots (a few `ccf_container_*` functions beside the
+   eighteen of `ccf.h`, which the ABI version then counts), the Python package creates a container, opens a segment as a `File`, puts a segment in a slot and verifies
+   a container (the walk and the slot rules), the conformance corpus gains container files and the negative corpus their
+   mutations, the second reader reads them, a fuzz target opens any bytes as a container, and a release carries it.
+
+2. **The comparison beyond one crypto instrument.** `bench/` compares bars and aggregate trades against Pcodec, Parquet,
    DuckDB, zstd and others (README). Lastra, and a series on a coarser grid (a stock or a currency pair), are not in it.
    Closed by their results in `bench/results/` and a line each in the README.
 
