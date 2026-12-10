@@ -1,4 +1,4 @@
-# CCF container format, layout 1
+# CCF file format, layout 1
 
 **Status: layout 1, frozen at the first release; a change to these bytes after it is a new `version`.** This chapter specifies the bytes of a file and what
 a reader must do with them. [declaration.md](declaration.md) specifies the column declaration and the `planes` and
@@ -189,7 +189,7 @@ A reader MUST refuse a file that exceeds any of these. They bound the memory a h
   bit, an unknown `version`.
 - `version` changes only when the bytes of the header, section, index or frame head change. Adding a word changes no
   version, so a file is readable by every reader that knows the words it uses.
-- A `required` bit is for a container feature a reader must understand to read the file correctly. A feature a reader may
+- A `required` bit is for a feature of the file layout a reader must understand to read the file correctly. A feature a reader may
   ignore needs no bit and is carried in the metadata.
 - A writer's output for the same input MAY differ between releases; the values a reader decodes from it MUST NOT.
 

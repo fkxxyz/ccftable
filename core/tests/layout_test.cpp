@@ -1,4 +1,4 @@
-// The container: every corpus file opens with the numbers its sidecar states and is written back identically; the
+// The file layout: every corpus file opens with the numbers its sidecar states and is written back identically; the
 // mutations of the header, section, metadata and index are refused with the class the spec states; every single-bit
 // flip of the checksummed bytes is refused; range selection agrees with a scan; hostile bytes never crash and never
 // make `open` allocate more than the limits allow.
@@ -18,7 +18,7 @@
 #include <random>
 #include <regex>
 
-#include "container/container.hpp"
+#include "layout/layout.hpp"
 
 using namespace ccf;
 using Bytes = std::vector<uint8_t>;
@@ -135,7 +135,7 @@ static Bytes read_file(const std::string &path)
     return Bytes(std::istreambuf_iterator<char>(f), {});
 }
 
-// ----------------------------------------------------------------------------------------- container surgery
+// ----------------------------------------------------------------------------------------- file surgery
 // A file taken apart at the places the format names, so a case changes one part and puts the file back together.
 struct Raw
 {
@@ -458,7 +458,7 @@ static void test_blob_mutations(const Bytes &base, const Bytes &tans, const Byte
     refused("model without content size", with_blob(rt, 1, zc(Bytes{'a', 'b', 'c'}, true, false)), "content size");
     refused("model is a truncated frame", with_blob(rt, 1, Bytes(rt.blob[1].begin(), rt.blob[1].end() - 2)), "model");
     {
-        // What the container does not decide: whether a model is wanted. A file with a model and no modelled column
+        // What the layout does not decide: whether a model is wanted. A file with a model and no modelled column
         // opens here and is refused by the layer that parses the declaration.
         accepted("model blob on a file with no modelled column (a later layer refuses it)", with_blob(rb, 1, zc(Bytes{1, 2, 3})));
         accepted("empty model blob (a later layer refuses it on a file with a modelled column)", with_blob(rt, 1, Bytes{}));
@@ -1029,6 +1029,6 @@ int main()
     test_ranges();
     test_writer();
     test_hostile();
-    std::printf("container_test: %d checks, %d failures\n", g_checks, g_failures);
+    std::printf("layout_test: %d checks, %d failures\n", g_checks, g_failures);
     return g_failures ? 1 : 0;
 }

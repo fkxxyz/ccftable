@@ -1,6 +1,6 @@
 // The codec: everything that turns the stored integers of one column of one chunk into one frame's bytes and back.
 //
-// It knows no container, no declaration bytes and no threads. The engine above it plans, schedules and parallelises:
+// It knows no file layout, no declaration bytes and no threads. The engine above it plans, schedules and parallelises:
 //
 //   write   prepare -> store_values -> build_model -> encode_frame / encode_frames -> verify_frames
 //   read    prepare -> parse_model -> (closure) -> decode_chunk, one call a chunk, on any thread

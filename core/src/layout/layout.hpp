@@ -1,8 +1,8 @@
-// The container of spec/format.md: header, section (declaration, model, metadata), index and payload addressing.
+// The layout of a file, spec/format.md: header, section (declaration, model, metadata), index and payload addressing.
 //
 // `open` checks everything about a file that needs no decompression of a frame, and returns the facts the other layers
 // build on. It does not copy the payload and does not decode a frame: a frame's own validity is the codec's. The
-// declaration and the model are handed up as opaque decompressed bytes; the container looks into the declaration only
+// declaration and the model are handed up as opaque decompressed bytes; the layout looks into the declaration only
 // at its second byte, the index column, because the index bounds and the range read depend on whether one exists.
 //
 // `assemble` is the inverse: it checks its parts against the same limits, so a file it writes is a file `open` accepts.

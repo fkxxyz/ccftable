@@ -1,6 +1,6 @@
 # CCF declaration, vocabulary and the `planes` and `step` frames
 
-The container is [format.md](format.md); the modelled coder is [tans.md](tans.md).
+The file layout is [format.md](format.md); the modelled coder is [tans.md](tans.md).
 
 A file states what its columns are in its own declaration. A column has three **slots**, each holding one **word** with
 named parameters, and optionally **features**:

@@ -1,4 +1,4 @@
-// An open file: the container's facts, the prepared codec with the file's model, and the schema text. Immutable after
+// An open file: the layout's facts, the prepared codec with the file's model, and the schema text. Immutable after
 // `open_file`, so any number of threads may read one concurrently.
 
 #pragma once
@@ -8,7 +8,7 @@
 #include <vector>
 
 #include "codec/codec.hpp"
-#include "container/container.hpp"
+#include "layout/layout.hpp"
 
 namespace ccf
 {

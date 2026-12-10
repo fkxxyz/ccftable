@@ -16,11 +16,11 @@ function(ccf_test name)
   add_test(NAME ${name} COMMAND ${name} WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}/..)
 endfunction()
 
-ccf_test(codec_test codec container schema)
-# container_test replaces `operator new` to test allocation failure, which ThreadSanitizer's runtime defines too; it is
+ccf_test(codec_test codec layout schema)
+# layout_test replaces `operator new` to test allocation failure, which ThreadSanitizer's runtime defines too; it is
 # single-threaded, so it has nothing for ThreadSanitizer to see.
 if(NOT CCF_SANITIZE MATCHES "thread")
-  ccf_test(container_test container)
+  ccf_test(layout_test layout)
 endif()
-ccf_test(engine_test engine codec container schema)
+ccf_test(engine_test engine codec layout schema)
 ccf_test(schema_test schema)

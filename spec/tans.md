@@ -1,6 +1,6 @@
 # CCF modelled coder: the `tans` frame
 
-The container is [format.md](format.md); the declaration, the words' parameters, anchors and
+The file layout is [format.md](format.md); the declaration, the words' parameters, anchors and
 the `planes` and `step` frames are [declaration.md](declaration.md). This chapter specifies everything that makes a
 column coded by `tans.size-class`, `tans.rank` or `tans.direct` decodable: the symbol tokens, the contexts, the model,
 the frame of form 1, and the `book` predict word, which is valid only with these coders. MUST, MUST NOT, SHOULD and MAY
@@ -452,7 +452,7 @@ A reader MUST treat every input byte as hostile. It MUST refuse the file for eac
 | F5 | the book key column, and every feature source, anchor and `other` column of this chunk, was decoded before this column |
 | F6 | a used context's cell is reached only when its `P > 0` (a step landing in an unused context refuses the frame) |
 
-Checks apply in this order: the container's, then the frame's form against the column's code word, then rules F1 to F6.
+Checks apply in this order: the file layout's, then the frame's form against the column's code word, then rules F1 to F6.
 Allocations are bounded by `chunk_rows` (at most 2^24, format.md) and by M7; a book's map is bounded by the key
 column's span or by twice the rows and cannot exceed either.
 

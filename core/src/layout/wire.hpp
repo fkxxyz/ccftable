@@ -1,4 +1,4 @@
-// What the reader and the writer of the container share: little-endian access and the rules that both sides state.
+// What the reader and the writer of a file's layout share: little-endian access and the rules that both sides state.
 
 #pragma once
 
@@ -7,7 +7,7 @@
 #include <string>
 #include <vector>
 
-#include "container.hpp"
+#include "layout.hpp"
 
 namespace ccf
 {

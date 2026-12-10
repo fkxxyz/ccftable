@@ -58,7 +58,7 @@ else()
 endif()
 
 # One object library per area, so an area's tests link only the areas they need.
-set(CCF_AREAS container schema codec engine)
+set(CCF_AREAS layout schema codec engine)
 set(CCF_OBJECTS)
 foreach(area ${CCF_AREAS})
   file(GLOB area_sources CONFIGURE_DEPENDS src/${area}/*.cpp)

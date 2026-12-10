@@ -10,7 +10,7 @@ from reader import *
 OUT = CONF
 rd = lambda n: open(f"{OUT}/{n}.ccf", "rb").read()
 
-# ------------------------------------------------------------------ container surgery
+# ------------------------------------------------------------------ file surgery
 def split(b):
     h = list(HDR.unpack_from(b))
     sec_len, pay_len, ncol, cc = h[7], h[8], h[6], h[5]

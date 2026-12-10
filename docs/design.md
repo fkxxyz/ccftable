@@ -18,7 +18,7 @@ Dependencies point one way: `spec/` ← `core/` ← `bindings/` (Python first). 
 
 ```
 core/include/ccf.h        the only public header: a C subset that cffi can parse
-core/src/container/       header, index, section, metadata, CRC, every check of untrusted input
+core/src/layout/          header, index, section, metadata, CRC, every check of untrusted input
 core/src/schema/          the vocabulary table, wire and JSON forms of a schema, combination rules
 core/src/codec/           value, predict (anchor, book), code (planes, tans), features, frames, the model
 core/src/engine/          open (the layers' joint checks), range selection, batched parallel read, verify, encode
@@ -26,7 +26,7 @@ core/src/api.cpp          extern "C" wrappers only
 core/third_party/zstd/    a pinned zstd release (1.6.0), BSD licensed, built into the library
 ```
 
-Each directory is an object library of its own, so a test links only the layers it needs. The codec knows no container and
+Each directory is an object library of its own, so a test links only the layers it needs. The codec knows no file layout and
 no threads; the engine plans (which chunks, which columns a wanted column drags in) and schedules.
 
 ### The vocabulary is one table

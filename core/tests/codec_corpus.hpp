@@ -1,6 +1,6 @@
 // The conformance corpus decoded by the codec, and hostile input made of its frames.
 //
-// The container and the declaration are other layers; the test uses them as they are: `open` addresses each frame,
+// The file layout and the declaration are other layers; the test uses them as they are: `open` addresses each frame,
 // `parse_wire` reads the declaration, and the codec decodes what lies between.
 
 #pragma once
@@ -10,7 +10,7 @@
 #include <regex>
 
 #include "codec_negative.hpp"
-#include "container/container.hpp"
+#include "layout/layout.hpp"
 #include "schema/schema.hpp"
 
 namespace ccf::test

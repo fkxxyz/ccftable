@@ -1,4 +1,4 @@
-// The 48-byte header and the numbers every other part of the container is checked against (spec/format.md, "Header").
+// The 48-byte header and the numbers every other part of the file is checked against (spec/format.md, "Header").
 
 #include "wire.hpp"
 

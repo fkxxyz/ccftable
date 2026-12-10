@@ -3,7 +3,7 @@
 // 1. every declaration of spec/conformance parses, writes back to the same bytes and round-trips through JSON;
 // 2. the vocabulary table drives the cases: every parameter's range edges, and every rule refused by some combination
 //    of the words' own parameter edges and accepted by others;
-// 3. the negative cases of tools/second_reader/mutations_container.py that concern the declaration;
+// 3. the negative cases of tools/second_reader/mutations_file.py that concern the declaration;
 // 4. hostile input: truncations, flips and random bytes of wire and JSON never do worse than throw `ccf::Error`.
 
 #include <zstd.h>
@@ -761,7 +761,7 @@ void test_rules()
     std::printf("rules: %zu declarations, %zu distinct refusals\n", total, refused.size());
 }
 
-// --- the cases of mutations_container.py that concern the declaration -----------------------------------------------
+// --- the cases of mutations_file.py that concern the declaration -----------------------------------------------
 
 struct Mutation
 {
@@ -829,7 +829,7 @@ void test_mutations()
         {"- feature lag 3", "tans-size-class", [](RDecl &d) { d.cols[3].features = {feature("value", 2, "low", 3)}; }, "format", ""},
         {"- feature offset 9", "tans-direct", [](RDecl &d) { d.cols[3].features = {feature("value", 2, "low", 0, 9)}; }, "format", ""},
         {"- feature class divisor 65", "tans-size-class", [](RDecl &d) { d.cols[3].features = {RFeature{W("class").i("radix", 2).i("divisor", 65), "low", 0, 0}}; }, "format", ""},
-        {"- index_column 255 (no index)", "anchors", [](RDecl &d) { d.index = 255; }, "ok", "the bounds being nonzero is the container's to refuse"},
+        {"- index_column 255 (no index)", "anchors", [](RDecl &d) { d.index = 255; }, "ok", "the bounds being nonzero is the layout's to refuse"},
         {"chunk_rows not a multiple of group (group 7)", "tans-direct", [](RDecl &d) { d.cols[3].slot[2] = W("tans.direct").i("group", 7); }, "schema", ""},
         {"empty column name", "anchors", [](RDecl &d) { d.cols[1].name = ""; }, "format", ""},
         {"unknown value word", "anchors", [](RDecl &d) { d.cols[0].slot[0].name = "instanx"; }, "format", ""},
