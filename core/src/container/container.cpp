@@ -37,6 +37,22 @@ uint64_t round_up(uint64_t n)
     return (n + kSegmentAlign - 1) & ~(kSegmentAlign - 1);
 }
 
+// Where a segment goes once the file is cut at `cut`: the next multiple of 8, and the 16 bytes of its slot. The one place
+// that computes it, so a put and a whole write give the same bytes.
+PutPlan place_segment(uint32_t k, uint64_t cut, uint64_t segment_size)
+{
+    if (cut > kMaxContainer)
+        refuse(Kind::Argument, "the container would pass 2^63 - 1 bytes");
+    PutPlan plan;
+    plan.cut = cut;
+    plan.offset = round_up(cut);
+    if (plan.offset > kMaxContainer - segment_size)
+        refuse(Kind::Argument, "the container would pass 2^63 - 1 bytes");
+    plan.slot_at = kContainerHeaderSize + uint64_t{k} * kSlotSize;
+    write_slot(plan.slot, plan.offset, uint32_t(segment_size));
+    return plan;
+}
+
 } // namespace
 
 ContainerHead parse_container(const uint8_t *data, size_t size)
@@ -186,14 +202,17 @@ PutPlan plan_put(const uint8_t *data, size_t size, uint32_t k, uint64_t segment_
         }
         cut = std::max(cut, s.offset + s.length);
     }
-    PutPlan plan;
-    plan.cut = cut;
-    plan.offset = round_up(cut);
-    if (plan.offset > kMaxContainer - segment_size)
-        refuse(Kind::Argument, "the container would pass 2^63 - 1 bytes");
-    plan.slot_at = kContainerHeaderSize + uint64_t{k} * kSlotSize;
-    write_slot(plan.slot, plan.offset, uint32_t(segment_size));
-    return plan;
+    return place_segment(k, cut, segment_size);
+}
+
+PutPlan plan_add(uint32_t slots, uint32_t k, uint64_t end, uint64_t segment_size)
+{
+    if (slots == 0 || slots > kMaxSlots)
+        refuse(Kind::Argument, std::to_string(slots) + " slots is outside 1 to 65536");
+    if (k >= slots)
+        refuse(Kind::Argument, "slot " + std::to_string(k) + " is outside 0 to " + std::to_string(slots - 1));
+    require_segment_size(segment_size);
+    return place_segment(k, std::max(end, kContainerHeaderSize + uint64_t{slots} * kSlotSize), segment_size);
 }
 
 } // namespace ccf

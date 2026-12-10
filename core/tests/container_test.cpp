@@ -270,6 +270,46 @@ void test_plan(const Bytes &base)
     CHECK(ccf_container_plan_put(base.data(), int64_t(base.size()), 4, metadata.data(), int64_t(metadata.size()), nullptr) == CCF_ARGUMENT);
 }
 
+// A container written whole: each segment placed by plan_add from the end of the one before, the head rewritten at the end.
+void test_plan_add(const Bytes &base)
+{
+    const std::pair<int32_t, const char *> files[] = {{0, "bars-contiguous"}, {1, "bars-chunks"}, {3, "metadata"}, {5, "ordinal-index"}};
+    Bytes whole = create(6);
+    uint64_t end = 0;
+    ccf_container_put p{};
+    for (const auto &[k, name] : files)
+    {
+        const Bytes segment = corpus(name);
+        CHECK(ccf_container_plan_add(6, k, end, segment.data(), int64_t(segment.size()), &p) == CCF_OK);
+        CHECK(p.cut == (end ? end : 112) && p.offset % 8 == 0 && p.slot_at == 16 + 16 * uint64_t(k));
+        whole.resize(p.offset);
+        whole.insert(whole.end(), segment.begin(), segment.end());
+        std::memcpy(whole.data() + p.slot_at, p.slot, 16);
+        end = p.offset + segment.size();
+    }
+    CHECK(whole == base && verify(whole) == CCF_OK); // the same bytes as put one by one
+
+    const Bytes metadata = corpus("metadata");
+    const int64_t n = int64_t(metadata.size());
+    CHECK(ccf_container_plan_add(6, 4, 0, metadata.data(), n, &p) == CCF_OK && p.cut == 112 && p.offset == 112);
+    CHECK(ccf_container_plan_add(6, 4, 50, metadata.data(), n, &p) == CCF_OK && p.cut == 112); // before the segments: from the table's end
+    CHECK(ccf_container_plan_add(6, 4, 1001, metadata.data(), n, &p) == CCF_OK && p.cut == 1001 && p.offset == 1008);
+    CHECK(ccf_container_plan_add(1, 0, 0, metadata.data(), n, &p) == CCF_OK && p.offset == 32);
+    CHECK(ccf_container_plan_add(65536, 65535, 0, metadata.data(), n, &p) == CCF_OK && p.slot_at == 16 + 16 * 65535u);
+    CHECK(ccf_container_plan_add(6, 6, 0, metadata.data(), n, &p) == CCF_ARGUMENT);
+    CHECK(ccf_container_plan_add(6, -1, 0, metadata.data(), n, &p) == CCF_ARGUMENT);
+    for (int32_t slots : {0, -1, 65537})
+        CHECK(ccf_container_plan_add(slots, 0, 0, metadata.data(), n, &p) == CCF_ARGUMENT);
+    CHECK(ccf_container_plan_add(6, 4, 0, metadata.data(), 0, &p) == CCF_ARGUMENT);
+    CHECK(ccf_container_plan_add(6, 4, 0, nullptr, n, &p) == CCF_ARGUMENT);
+    CHECK(ccf_container_plan_add(6, 4, 0, metadata.data(), n, nullptr) == CCF_ARGUMENT);
+    const Bytes junk(100, 7);
+    CHECK(refusal(ccf_container_plan_add(6, 4, 0, junk.data(), int64_t(junk.size()), &p)));
+    CHECK(ccf_container_plan_add(6, 4, uint64_t{1} << 63, metadata.data(), n, &p) == CCF_ARGUMENT);
+    CHECK(ccf_container_plan_add(6, 4, UINT64_MAX - 3, metadata.data(), n, &p) == CCF_ARGUMENT);
+    CHECK(ccf_container_plan_add(6, 4, (uint64_t{1} << 63) - 1 - n, metadata.data(), n, &p) == CCF_ARGUMENT); // rounds up past the limit
+}
+
 void test_sweeps(const Bytes &base)
 {
     const size_t head = 112;
@@ -335,6 +375,7 @@ int main()
     test_head_and_slot_rules(base);
     test_verify(base);
     test_plan(base);
+    test_plan_add(base);
     test_sweeps(base);
     std::printf("container_test: %d checks, %d failures\n", g_checks, g_failures);
     return g_failures ? 1 : 0;

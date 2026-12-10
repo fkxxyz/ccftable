@@ -2,7 +2,7 @@
 //
 // This area works on bytes only and knows no file layout beyond the 48 header bytes the walk reads: it parses the head
 // (header and slot table) of untrusted bytes, reads a slot, finds the complete files from the start of the segments,
-// makes a new head, and decides what a writer does to put a segment in a slot (`plan_put`). The caller does the file
+// makes a new head, and decides what a writer does to put a segment in a slot (`plan_put`, `plan_add`). The caller does the file
 // work, in the order spec/container.md "Writing" gives, and reads a segment as a file with the engine.
 
 #pragma once
@@ -89,5 +89,11 @@ struct PutPlan
 // the bytes, and Kind::Argument for a slot number the table does not have, a segment `require_segment_size` refuses, or a
 // container that would pass 2^63 - 1 bytes.
 PutPlan plan_put(const uint8_t *data, size_t size, uint32_t k, uint64_t segment_size);
+
+// The same plan for a container written whole, whose bytes the caller does not hold: `end` is the end of the segment before
+// (0 when there is none), so the segment goes at the next multiple of 8 from there, or from the end of the slot table when
+// that is later; `cut` is that start. Throws Kind::Argument for a slot count outside 1 to 65,536, a slot outside the table,
+// a segment `require_segment_size` refuses, or a container that would pass 2^63 - 1 bytes.
+PutPlan plan_add(uint32_t slots, uint32_t k, uint64_t end, uint64_t segment_size);
 
 } // namespace ccf

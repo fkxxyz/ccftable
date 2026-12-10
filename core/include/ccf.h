@@ -158,7 +158,8 @@ CCF_API void ccf_free(void *pointer);
 /* Containers (spec/container.md): many CCF files, each in a numbered slot of one file. The functions work on the bytes of the
  * whole container, which the caller keeps alive (a mapping) while it uses what they return; a segment is opened with
  * ccf_open on the bytes at the offset a slot gives. The library never writes a file: ccf_container_plan_put says what to
- * write, and the caller writes it in the order of "Writing" in the spec, under a lock of its own.
+ * write to a container that exists, ccf_container_plan_add what to write to one being written whole, and the caller writes
+ * it in the order of "Writing" in the spec, under a lock of its own.
  * A refusal of the container or of a slot is CCF_FORMAT, and its message names the slot. */
 
 /* What reading a slot found. */
@@ -208,6 +209,14 @@ CCF_API int32_t ccf_container_verify(const uint8_t *data, int64_t size, int32_t 
  * damaged outside `slot`, CCF_ARGUMENT for a wrong slot or a segment of 0 or 2^32 bytes or more. */
 CCF_API int32_t ccf_container_plan_put(const uint8_t *data, int64_t size, int32_t slot, const uint8_t *segment,
                                        int64_t segment_size, ccf_container_put *out);
+
+/* The same plan for a container written whole, whose bytes the caller does not hold: `slots` slots, `end` the end of the
+ * segment written before this one (0 for the first), so the segment goes at the next multiple of 8 from `end` or from the
+ * end of the slot table when that is later: `cut` is that start, `offset` where the segment goes, `slot` the 16 bytes
+ * to keep for the head. CCF_FORMAT for a segment that is not a file; CCF_ARGUMENT for `slots` outside 1 to 65,536, a slot
+ * outside the table, a segment of 0 or 2^32 bytes or more, or a container that would pass 2^63 - 1 bytes. */
+CCF_API int32_t ccf_container_plan_add(int32_t slots, int32_t slot, uint64_t end, const uint8_t *segment, int64_t segment_size,
+                                       ccf_container_put *out);
 
 #ifdef __cplusplus
 }

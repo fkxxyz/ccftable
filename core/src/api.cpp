@@ -27,7 +27,7 @@ struct ccf_file
 namespace
 {
 
-constexpr int32_t ABI_VERSION = 2;
+constexpr int32_t ABI_VERSION = 3;
 thread_local std::string last_error;
 
 int32_t status_of(ccf::Kind kind)
@@ -383,6 +383,21 @@ CCF_EXPORT int32_t ccf_container_plan_put(const uint8_t *data, int64_t size, int
         if (segment == nullptr || segment_size < 0 || out == nullptr || slot < 0)
             bad_call("no segment bytes or no output, or a negative slot");
         const ccf::PutPlan plan = ccf::plan_segment_put(data, size_t(size), uint32_t(slot), segment, size_t(segment_size));
+        out->cut = plan.cut;
+        out->offset = plan.offset;
+        out->slot_at = plan.slot_at;
+        std::memcpy(out->slot, plan.slot, sizeof out->slot);
+        return int64_t(CCF_OK);
+    }));
+}
+
+CCF_EXPORT int32_t ccf_container_plan_add(int32_t slots, int32_t slot, uint64_t end, const uint8_t *segment, int64_t segment_size,
+                                          ccf_container_put *out)
+{
+    return int32_t(guarded([&] {
+        if (segment == nullptr || segment_size < 0 || out == nullptr || slots < 0 || slot < 0)
+            bad_call("no segment bytes or no output, or a negative slot count or slot");
+        const ccf::PutPlan plan = ccf::plan_segment_add(uint32_t(slots), uint32_t(slot), end, segment, size_t(segment_size));
         out->cut = plan.cut;
         out->offset = plan.offset;
         out->slot_at = plan.slot_at;

@@ -80,4 +80,11 @@ PutPlan plan_segment_put(const uint8_t *data, size_t size, uint32_t k, const uin
     return plan_put(data, size, k, segment_size);
 }
 
+PutPlan plan_segment_add(uint32_t slots, uint32_t k, uint64_t end, const uint8_t *segment, size_t segment_size)
+{
+    require_segment_size(segment_size);
+    open_file(segment, segment_size);
+    return plan_add(slots, k, end, segment_size);
+}
+
 } // namespace ccf

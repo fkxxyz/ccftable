@@ -1,5 +1,5 @@
 // Any bytes as a container: the head, every slot, each segment opened as a file and verified, the verification of the whole
-// container, and the writer's plan for a segment taken from the container itself.
+// container, and the writer's plans (a put, and an add to a container written whole) for a segment taken from the container itself.
 #include <cstring>
 #include <vector>
 
@@ -64,5 +64,8 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size)
     if (segment != nullptr)
         expect_no_internal(ccf_container_plan_put(data, bytes, static_cast<int32_t>(size % static_cast<size_t>(slots)), segment,
                                                   segment_size, &put));
+    if (segment != nullptr) // the same plan for a container written whole, from an end the input chooses
+        expect_no_internal(ccf_container_plan_add(slots, static_cast<int32_t>(size % static_cast<size_t>(slots)),
+                                                  static_cast<uint64_t>(size) * 0x100000001ull, segment, segment_size, &put));
     return 0;
 }

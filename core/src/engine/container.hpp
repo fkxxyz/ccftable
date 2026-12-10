@@ -24,4 +24,7 @@ ContainerReport verify_container(const uint8_t *data, size_t size, int32_t worke
 // `plan_put` for a segment that must also open as a file (the refusal of `open_file`, Kind::Format or Kind::Schema).
 PutPlan plan_segment_put(const uint8_t *data, size_t size, uint32_t k, const uint8_t *segment, size_t segment_size);
 
+// `plan_add` for a segment that must also open as a file.
+PutPlan plan_segment_add(uint32_t slots, uint32_t k, uint64_t end, const uint8_t *segment, size_t segment_size);
+
 } // namespace ccf
