@@ -87,9 +87,9 @@ The versions measured: pcodec 1.1.0, blosc2 4.16.1, duckdb 2.0.1, zstandard 0.25
 ccftable 0.1.0; each result record carries the codec's name, ccftable's version and the instruction set it ran.
 
 ```
-pip install ccftable --find-links https://github.com/fkxxyz/ccftable/releases/expanded_assets/v0.2.0
+pip install ccftable --find-links https://github.com/fkxxyz/ccftable/releases/expanded_assets/v0.3.0
 # Python 3.9+, numpy. Wheels: Linux (x86-64, aarch64), macOS (arm64), Windows. Elsewhere pip builds the source archive
-# (a C++20 compiler and CMake). Replace v0.2.0 with the release you want; the package is not on PyPI.
+# (a C++20 compiler and CMake). Replace v0.3.0 with the release you want; the package is not on PyPI.
 ```
 
 ```python
