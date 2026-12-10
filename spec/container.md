@@ -101,6 +101,16 @@ known: that container is repaired by putting segments in its damaged slots.
 3. **Commit**: write the sixteen bytes of slot `k` in place and make them durable. Until it is written the segment is
    unnamed, and a crash leaves it to be cut by the next writer.
 
+A writer that holds every segment before it starts MAY write the container **whole** instead of putting them one by one,
+because a put makes the file durable twice per segment and a month of hourly segments is then a thousand flushes. It
+creates a temporary name in the directory, writes the zero head as in step 1, then each segment in the order it chooses, each at
+the next multiple of 8 after the one before with zero bytes between, then writes the head again with every slot filled,
+makes the file durable once, and renames it into place. It refuses what a put refuses (a segment that is not a CCF file it
+would open, one that is empty or has 2^32 bytes or more, a slot outside the table, a container past 2^63 − 1 bytes) before
+the rename, and it names no slot twice. The container appears complete or not at all, and it has no dead segment
+and no tail, so the walk finds exactly the segments the slots name. A container already at the path is replaced; a reader
+that has it open keeps the old file, and reads the new one when it opens the path again.
+
 A slot written over a filled slot **replaces** its segment: the old bytes stay, dead, until the application rewrites the
 container, and a reader that looked before the commit reads the old segment until it opens the container again. A slot is
 written at one place in one 16-byte write, which the format takes not to tear on a disk that writes a sector at once; a
@@ -133,6 +143,10 @@ A reader MUST refuse what exceeds any of these.
 - **Segments are the files, unchanged.** An existing archive of CCF files becomes containers by copying bytes, and the copy
   is checked by comparing bytes, with no table decoded. A segment costs what its file cost, and a segment cut out of a
   container is a CCF file.
+- **Two ways to write, one layout.** A put is for a store that grows by one segment at a time while readers read; a whole
+  write is for an application that holds all the segments (a migration, a rewrite that drops dead bytes) and wants one flush
+  rather than two a segment. Both place a segment by the same plan, so the same segments in the same order give the same
+  bytes.
 - **No rows appended to a table.** The model of a table needs every row ([design.md](../docs/design.md#limits-of-the-first-release)),
   so growth is a new segment, never a longer one.
 - **What a backup sees.** A container whose writer is done never changes. One still written changes in a slot, near the

@@ -51,7 +51,7 @@ one kernel, one sentence in the spec and one generated conformance file; it edit
 
 ### Public ABI
 
-Twenty-three functions over fixed structures that never grow with a word (`core/include/ccf.h` is the contract):
+Twenty-four functions over fixed structures that never grow with a word (`core/include/ccf.h` is the contract):
 
 ```
 ccf_abi_version  ccf_last_error  ccf_isa  ccf_free
@@ -59,17 +59,21 @@ ccf_vocabulary  ccf_schema_normalize  ccf_encode
 ccf_open  ccf_close  ccf_file_info  ccf_file_column  ccf_file_schema  ccf_file_metadata_count  ccf_file_metadata
 ccf_file_index_range  ccf_range_rows  ccf_read  ccf_verify
 ccf_container_create  ccf_container_slots  ccf_container_slot  ccf_container_verify  ccf_container_plan_put
+ccf_container_plan_add
 ```
 
-`ccf_abi_version` is 2: it counts the functions, and a package needs the version it was written for. The five
+`ccf_abi_version` is 3: it counts the functions, and a package needs the version it was written for. The six
 container functions take the bytes of a whole container (a mapping the caller keeps alive) and are stateless, so a
 container has no handle: `ccf_container_slot` says empty, filled or absent for one slot and gives the segment's offset and
 length, which the caller opens with `ccf_open` on the bytes there, so a segment is read in place without a copy.
 `ccf_container_verify` is the walk and every live segment decoded. The library never writes a file:
 `ccf_container_plan_put` checks the segment and the container and says where to cut, where the segment goes and the 16
 bytes of the slot, and the binding writes them in the order of the spec's "Writing" (the core keeps no POSIX call, and the
-protocol is stated once, here, not in each binding). A slot's checksum that differs is read once more before the slot is
-refused, because a writer may be writing it.
+protocol is stated once, here, not in each binding). `ccf_container_plan_add` is the same plan for a container being
+written whole, whose bytes the caller does not hold: given the slot count, the slot, the end of the segment before and the
+segment, it checks the segment as `plan_put` does and says where the segment goes and the 16 bytes of its slot, so that
+the offset and the alignment of a segment are computed in one place whichever way it is written. A slot's checksum that
+differs is read once more before the slot is refused, because a writer may be writing it.
 Every function returns a status (0 or a count; negative is one of the three error classes of the spec, a wrong call, or
 an internal failure) and `ccf_last_error` gives the calling thread's message. `ccf_open` parses and checks without
 decompressing a frame and does not copy: the caller keeps the bytes alive. A handle is immutable, so any number of
@@ -121,6 +125,7 @@ ccftable.create_container(path, slots)     # atomic; the slots are empty
 c = ccftable.open_container(path)          # mmap: slots, nbytes, state(k), segment(k), open(k), filled(), verify(), close()
 c.open(k)                                  # a File over the segment's bytes in the mapping, or None when the slot is empty
 ccftable.put_segment(path, k, data)        # cut an unfinished append, append, fsync, write the slot, fsync; one writer
+ccftable.write_container(path, slots, segments)   # `segments` yields (slot, bytes); one fsync; replaces a container at path
 ccftable.words.value.int(bytes=8, grid="block") ...        # generated from the vocabulary at import
 ccftable.presets.ohlcv(interval=...)   ccftable.presets.trades(price_grid=...)
 ccftable.infer(table, index=None)          # a schema that stores the table exactly, byte planes only
@@ -179,7 +184,7 @@ docs/            design.md  roadmap.md
   and gives the same bits, and every test, the sanitizers and the fuzz targets run in every mode (gates 4 and 5). A build
   that already targets v3 or newer (`CCF_MARCH=native`) has fewer copies. The measured gain is 6 to 10% on real files
   against the baseline, with its inputs recorded in the application's evidence ([roadmap.md](roadmap.md)).
-- The library is linked statically against libstdc++ and exports only the twenty-three `ccf_` functions (a version script),
+- The library is linked statically against libstdc++ and exports only the twenty-four `ccf_` functions (a version script),
   so the wheel depends on libc alone and cannot clash with the application's zstd.
 - Tier 1 (tested, wheels): manylinux x86_64, manylinux aarch64, macOS arm64. Tier 2 (built and tested, not blocking): Windows
   x64 with MSVC, whose constructs (`always_inline`, the export attribute, GCC pragmas) sit behind macros in
@@ -214,7 +219,7 @@ docs/            design.md  roadmap.md
    `fuzz_frames` (any bytes as the body of one frame, wrapped in a valid zstd frame and put in place of a chunk of a corpus
    file, so every coder meets hostile input), `fuzz_schema` (any text: refused, or normalises to a fixed point), `fuzz_encode` (a schema and a table: refused,
    or written, read back and opened), `fuzz_container` (any bytes as a container: every slot read, each segment opened and
-   verified, the container verified, a put planned; its mutator repairs the header and slot checksums three times in four). A call may refuse; it may not crash, run out of memory, or return the internal
+   verified, the container verified, a put and an add planned; its mutator repairs the header and slot checksums three times in four). A call may refuse; it may not crash, run out of memory, or return the internal
    status. Each target runs in every `CCF_ISA` mode. Seeds come from gate 1 (`tools/fuzz_seeds.py`), nightly runs are in `.github/workflows/fuzz.yml`, and every
    input that ever broke a target is kept in `core/fuzz/regressions/` and replayed by every CI run.
 6. **Size and speed budget** on `bench/`: no release is larger or slower than the one before beyond declared noise.
@@ -235,6 +240,7 @@ docs/            design.md  roadmap.md
 | Core owns the format | Python owning planning and framing (a second implementation of the format per binding) | none |
 | Whole-table encode | Streaming append: the model needs every row | a user who needs streaming |
 | A container's writer is a plan the binding carries out | The core writing the file (POSIX calls in a core that has none, and the protocol re-stated in each binding) | a second binding with its own file I/O that would restate the order |
+| A container written whole is one function over an iterable of `(slot, bytes)`, each placed by `ccf_container_plan_add` and written as it comes, so a month of 40 MB segments is never in memory | A builder object with `add` and `commit` (a state that can be left half used); the binding computing offsets itself (the layout restated outside the core); a bulk call that takes every segment at once (all of them in memory) | a caller that must interleave other work between segments |
 | `container` means many files in one; one file's layout is `layout` | Two meanings of one word in the spec and the code | none |
 | Presets live in the package | An application-owned copy per user | presets need frequent change |
 | Version 1 readable forever from the first release | A draft version: files from it cannot be told apart later | none |
