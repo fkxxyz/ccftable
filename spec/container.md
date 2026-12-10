@@ -1,6 +1,6 @@
 # CCF container, version 1
 
-**Status: draft, not implemented; frozen at the first release that implements it.** A container holds many CCF files,
+**Status: version 1, implemented; frozen at the first release that carries it.** A container holds many CCF files,
 each one table, in one file, so that an archive of many small tables is a few large files. It adds no layout to a table:
 [format.md](format.md) is untouched, and every segment of a container is a complete CCF file of layout 1 byte for byte. The
 key words MUST, MUST NOT, SHOULD and MAY are used as in RFC 2119.
@@ -46,7 +46,7 @@ is below the start of the segments; `length` is 0; or `offset + length` wraps. R
 the other slots stay readable.
 
 A slot is a number. What it stands for (an hour, a day, a symbol) belongs to the application, and the container never
-reads it.
+reads it. A slot number at or above `slot_count` is a wrong call by the reader's caller and not a refusal of the file.
 
 ### Segment
 
@@ -60,38 +60,52 @@ MUST NOT name overlapping bytes.
 A reader opens a container by reading the length of the file, once, and everything it does is against that length.
 
 - A filled slot whose segment ends beyond that length is **absent for this reader**, not refused: a writer appended the
-  segment after the reader looked at the file (see Writing), and the reader sees the container as it was.
+  segment after the reader looked at the file (see Writing), and the reader sees the container as it was. A reader that
+  wants what was written since opens the container again.
+- A slot is written in place while a reader may be reading it, so a reader whose 16 bytes of a slot fail `slot_crc`
+  reads them once more before it refuses the slot.
 - A read of slot `k` opens the segment as a CCF file and reads it as one. No other segment is touched, so a container of a
   month costs one open and one slot read for an hour.
 - A reader MAY map the file once and open any number of segments from the mapping.
 
-**Verification** goes further and checks what a read does not. It walks the segments from the start of the segment region:
-a CCF header is at the position, its total length is `48 + section_length + chunk_count × (16 + 12 × column_count) +
-payload_length`, the next position is that end rounded up to a multiple of 8, and the bytes between are zero. The walk ends
-at the end of the file, or at the first position that does not hold a complete CCF file, which is an unfinished append and
-is not an error. Verification MUST refuse a filled slot whose offset the walk did not reach or whose length differs from
-the walked segment's, and a filled slot in the unfinished tail; it MUST report overlapping slots. Segments the walk
-reaches that no slot names are **dead**: a replaced segment, and not an error. Every live segment is verified as a CCF file.
-A verification repeats its read of the length once when it finds a slot beyond it, so a writer's commit between its two
-looks is not reported.
+**Verification** goes further and checks what a read does not. It checks every slot as above, then walks the segments
+from the start of the segment region. A position **holds a complete CCF file** when at least 48 bytes remain, they start
+with the CCF magic (`43 43 46 00`), and the total length `48 + section_length + chunk_count × (16 + 12 × column_count) +
+payload_length`, computed from the header's fields as stored and without wrapping, does not pass the end of the file; the
+walk does not look at any other field of the header. The next position is the end of that file rounded up to a multiple
+of 8, and the bytes between must be zero. The walk ends at the end of the file, or at the first position that does not
+hold a complete CCF file or whose bytes before it are not zero: what lies from the end of the last walked segment is the
+**tail**, an unfinished append, and is not an error. Verification MUST refuse a filled slot that is beyond the length of
+the file, whose offset the walk did not reach, or whose length differs from the walked segment's (a slot in the tail is
+one of these), and two filled slots that name the same segment. Segments the walk reaches that no slot names are **dead**:
+a replaced segment, and not an error. Every live segment is verified as a CCF file.
+
+A verification that refuses reads the length of the file again and, when it has changed, verifies once more on the new
+length, so a writer's commit between its two looks is not reported.
 
 ## Writing
 
 One writer at a time: the format has no lock, and the application provides one. A writer MUST do these in order, and a
-reader that finds the file at any point between two of them sees a container this chapter allows.
+reader that finds the file at any point between two of them sees a container this chapter allows. A writer MUST refuse
+a segment that is not a CCF file it would open ([format.md](format.md#reading)), or that is empty or has 2^32 bytes or
+more, before it changes anything; and it MUST refuse a container in which a filled slot other than the one it writes is
+refused or ends beyond the end of the file, because the end of the last live segment, which step 2 depends on, cannot be
+known: that container is repaired by putting segments in its damaged slots.
 
 1. **Create**: write the header and a slot table of zero bytes to a temporary name in the directory, make it durable, and
    rename it into place. A container never exists half made.
-2. **Put a segment in slot `k`**: cut the file at the end of the last live segment (the greatest `offset + length` of the
-   filled slots, rounded up to a multiple of 8; the segment region's start when there is none), which removes an unfinished
-   append and nothing a slot names; append zero bytes to a multiple of 8 and then the segment; make the file durable.
+2. **Put a segment in slot `k`**: cut the file at the end of the last live segment (the greatest `offset + length` of
+   the filled slots, slot `k` among them while it is filled and sound; the segment region's start when there is none),
+   which removes an unfinished append and every dead segment after the last live one, and nothing a slot names; append
+   zero bytes up to a multiple of 8 and then the segment; make the file durable.
 3. **Commit**: write the sixteen bytes of slot `k` in place and make them durable. Until it is written the segment is
    unnamed, and a crash leaves it to be cut by the next writer.
 
 A slot written over a filled slot **replaces** its segment: the old bytes stay, dead, until the application rewrites the
-container. A slot is written at one place in one 16-byte write, which the format takes not to tear on a disk that writes a
-sector at once; a torn write fails its `slot_crc` and is refused as above, and the application, which knows what each
-segment holds, writes the slot again.
+container, and a reader that looked before the commit reads the old segment until it opens the container again. A slot is
+written at one place in one 16-byte write, which the format takes not to tear on a disk that writes a sector at once; a
+torn write fails its `slot_crc` and is refused as above, and the application, which knows what each segment holds, puts
+a segment in the slot again.
 
 ## Limits
 
