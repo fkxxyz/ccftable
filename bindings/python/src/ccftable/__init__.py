@@ -7,6 +7,7 @@ from ._container import (
     create_container,
     open_container,
     put_segment,
+    write_container,
 )
 from ._file import (
     File,
@@ -30,6 +31,7 @@ __all__ = [
     "create_container",
     "open_container",
     "put_segment",
+    "write_container",
     "File",
     "Reading",
     "Request",

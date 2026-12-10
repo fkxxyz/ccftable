@@ -10,10 +10,10 @@ import mmap
 import os
 import tempfile
 from pathlib import Path
-from typing import NamedTuple
+from typing import Iterable, NamedTuple
 
 from ._file import File
-from ._native import FormatError, check, ffi, lib
+from ._native import ArgumentError, FormatError, check, ffi, lib
 
 
 _STATES = {lib.CCF_SLOT_EMPTY: "empty", lib.CCF_SLOT_FILLED: "filled", lib.CCF_SLOT_ABSENT: "absent"}
@@ -135,19 +135,68 @@ def _fsync_directory(directory: Path) -> None:
         os.close(descriptor)
 
 
-def create_container(path: str | os.PathLike, slots: int) -> None:
-    """A new container of `slots` empty slots (1 to 65,536), atomically: it is complete or absent. Raises
-    `FileExistsError` when there is a file at `path`."""
+def _head(slots: int) -> bytes:
+    """The header and `slots` empty slots (1 to 65,536); `ArgumentError` outside that."""
     need = check(lib.ccf_container_create(slots, ffi.NULL, 0))
     head = ffi.new("uint8_t[]", need)
     check(lib.ccf_container_create(slots, head, need))
+    return bytes(ffi.buffer(head))
+
+
+def create_container(path: str | os.PathLike, slots: int) -> None:
+    """A new container of `slots` empty slots (1 to 65,536), atomically: it is complete or absent. Raises
+    `FileExistsError` when there is a file at `path`."""
+    head = _head(slots)
     path = Path(path)
     if path.exists():
         raise FileExistsError(f"{path} exists")
     descriptor, temporary = tempfile.mkstemp(dir=path.parent, prefix=path.name + ".", suffix=".tmp")
     try:
         with os.fdopen(descriptor, "wb") as f:
-            f.write(ffi.buffer(head))
+            f.write(head)
+            f.flush()
+            os.fsync(f.fileno())
+        os.replace(temporary, path)
+    except BaseException:
+        os.unlink(temporary)
+        raise
+    _fsync_directory(path.parent)
+
+
+def write_container(
+    path: str | os.PathLike,
+    slots: int,
+    segments: Iterable[tuple[int, bytes | bytearray | memoryview]],
+) -> None:
+    """Writes a whole container of `slots` slots holding `segments`, an iterable of `(slot, file bytes)`, with one flush
+    instead of the two a segment of `put_segment` costs. The segments are taken one at a time and written as they come, so
+    a generator that reads each from disk keeps one in memory.
+
+    The container is written to a temporary name beside `path` and renamed over it when it is complete and durable: it
+    appears whole or not at all, and a container already at `path` is replaced (a reader that has it open keeps the old
+    file). Any refusal (`ArgumentError` for a slot named twice, outside the table or an empty segment, `FormatError` for
+    a segment that is not a file) or error of the iterable removes the temporary and leaves `path` as it was. The result
+    has no dead segment and no tail; the same segments put one by one in the same order give the same bytes.
+    """
+    head = bytearray(_head(slots))
+    path = Path(path)
+    descriptor, temporary = tempfile.mkstemp(dir=path.parent, prefix=path.name + ".", suffix=".tmp")
+    try:
+        with os.fdopen(descriptor, "wb") as f:
+            f.write(head)
+            named, end, put = set(), 0, ffi.new("ccf_container_put *")
+            for slot, data in segments:
+                segment = ffi.from_buffer("uint8_t[]", data)
+                check(lib.ccf_container_plan_add(slots, slot, end, segment, len(segment), put))
+                if slot in named:
+                    raise ArgumentError(f"slot {slot} is named twice")
+                named.add(slot)
+                f.write(bytes(put.offset - put.cut))
+                f.write(data)
+                head[put.slot_at : put.slot_at + 16] = ffi.buffer(put.slot)
+                end = put.offset + len(segment)
+            f.seek(0)
+            f.write(head)
             f.flush()
             os.fsync(f.fileno())
         os.replace(temporary, path)

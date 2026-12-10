@@ -133,6 +133,10 @@ with ccftable.open_container("day.ccfc") as day:
     print(day.verify())                                         # every slot, the segments and their files
 ```
 
+`put_segment` makes the file durable twice per segment. A writer that holds every segment (a migration, a rewrite that drops
+dead bytes) uses `ccftable.write_container("day.ccfc", 24, ((slot, data) for slot, data in segments))` instead: the segments are
+taken one at a time from any iterable, one flush covers them all, and the container replaces the one at the path whole or not at all.
+
 Speed: the decode loops run on the newest instructions the CPU has, chosen when the library loads: AVX2 and BMI2 (CPUs from
 2013), and AVX-512 for the byte-plane pass on CPUs that have AVX512_VBMI2. One wheel is therefore fast everywhere, and
 `ccftable.isa()` says which one runs (`"baseline"`, `"v3"` or `"v4"`). Every one gives the same bits; `CCF_ISA=baseline|v3|v4`
