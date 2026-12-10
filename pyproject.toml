@@ -48,6 +48,8 @@ testpaths = ["bindings/python/tests"]
 # One wheel per platform serves every Python (py3-none), so one interpreter builds it.
 build = "cp312-*"
 skip = "*-musllinux_*"
-test-requires = "pytest"
+# `zstandard` is the second reader's decoder: `bindings/python/tests/test_container.py` runs its case list of malformed
+# containers against the library, so the wheel is proved against the same negative corpus the spec defines.
+test-requires = "pytest zstandard"
 test-environment = "CCF_TEST_INSTALLED=1"
 test-command = "python -m pytest {project}/bindings/python/tests -q"
