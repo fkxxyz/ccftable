@@ -70,3 +70,19 @@ def test_export_pack_round_trip(table_file, tmp_path, capsys):
     npz = tmp_path / "t.npz"
     assert main(["export", str(path), "-o", str(npz)]) == 0
     np.testing.assert_array_equal(np.load(npz)["n"], table["n"])
+
+
+def test_info_and_verify_take_a_container(table_file, tmp_path, capsys):
+    file, _ = table_file
+    container = tmp_path / "c.ccfc"
+    ccftable.create_container(container, 4)
+    ccftable.put_segment(container, 2, file.read_bytes())
+    assert main(["info", str(container)]) == 0
+    assert "container of 4 slots, 1 filled" in capsys.readouterr().out
+    assert main(["verify", str(container)]) == 0
+    assert "ok, 1 segments, 0 dead" in capsys.readouterr().out
+    data = bytearray(container.read_bytes())
+    data[-5] ^= 0xFF
+    container.write_bytes(bytes(data))
+    assert main(["verify", str(container)]) == 1
+    assert "slot 2" in capsys.readouterr().err

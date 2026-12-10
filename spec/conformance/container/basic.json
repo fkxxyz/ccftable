@@ -1,0 +1,30 @@
+{
+ "note": "six slots, four filled with files of the corpus and two empty; the file in slot 1 has 7267 bytes, so five zero bytes follow it",
+ "slot_count": 6,
+ "bytes": 13333,
+ "slots": {
+  "0": {
+   "state": "filled",
+   "file": "bars-contiguous"
+  },
+  "1": {
+   "state": "filled",
+   "file": "bars-chunks"
+  },
+  "3": {
+   "state": "filled",
+   "file": "metadata"
+  },
+  "5": {
+   "state": "filled",
+   "file": "tans-rank"
+  }
+ },
+ "verify": "ok",
+ "report": {
+  "filled": 4,
+  "dead": 0,
+  "dead_bytes": 0,
+  "tail_bytes": 0
+ }
+}

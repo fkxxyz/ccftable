@@ -2,7 +2,8 @@
 
     CCF_LIBRARY=/path/to/libccf.so python tools/fuzz_seeds.py OUTPUT_DIR
 
-writes OUTPUT_DIR/open (the corpus files), OUTPUT_DIR/schema (their schemas as JSON text), OUTPUT_DIR/encode (schema
+writes OUTPUT_DIR/open (the corpus files), OUTPUT_DIR/container (the corpus containers, and one holding the small files),
+OUTPUT_DIR/schema (their schemas as JSON text), OUTPUT_DIR/encode (schema
 length, schema, then the stored integers of every column) and OUTPUT_DIR/frames (the decompressed bodies of their frames):
 the layouts the targets of core/fuzz read.
 """
@@ -14,6 +15,7 @@ import os
 import shutil
 import struct
 import sys
+import tempfile
 from pathlib import Path
 
 import numpy as np
@@ -42,11 +44,25 @@ def frames(out: Path, number: int, stem: str, data: bytes) -> None:
             (out / f"{stem}-{column}-{chunk}.bin").write_bytes(bytes([number, column, chunk]) + body)
 
 
+def containers(out: Path, files: list[Path]) -> None:
+    """The corpus containers, and a container of the files small enough for a fuzzer's input limit."""
+    for path in sorted((ROOT / "spec" / "conformance" / "container").glob("*.ccfc")):
+        shutil.copy(path, out / path.name)
+    small = [p for p in files if p.stat().st_size < 4000][:8]
+    with tempfile.TemporaryDirectory() as work:
+        target = Path(work) / "small.ccfc"
+        ccftable.create_container(target, len(small) + 2)
+        for slot, path in enumerate(small):
+            ccftable.put_segment(target, slot, path.read_bytes())
+        shutil.copy(target, out / "small.ccfc")
+
+
 def main(out: Path) -> None:
-    for name in ("open", "schema", "encode", "frames"):
+    for name in ("open", "container", "schema", "encode", "frames"):
         shutil.rmtree(out / name, ignore_errors=True)
         (out / name).mkdir(parents=True)
     files = sorted((ROOT / "spec" / "conformance").glob("*.ccf"))
+    containers(out / "container", files)
     for number, path in enumerate(files):
         data = path.read_bytes()
         frames(out / "frames", number, path.stem, data)

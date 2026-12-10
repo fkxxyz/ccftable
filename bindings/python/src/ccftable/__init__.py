@@ -1,6 +1,13 @@
 """ccftable: a compact, exact, columnar file format for numeric tables."""
 
 from . import presets, words
+from ._container import (
+    Container,
+    ContainerReport,
+    create_container,
+    open_container,
+    put_segment,
+)
 from ._file import (
     File,
     Reading,
@@ -18,6 +25,11 @@ from ._native import ArgumentError, CcfError, DataError, FormatError, SchemaErro
 from .infer import infer
 
 __all__ = [
+    "Container",
+    "ContainerReport",
+    "create_container",
+    "open_container",
+    "put_segment",
     "File",
     "Reading",
     "Request",

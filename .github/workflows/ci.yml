@@ -33,7 +33,7 @@ jobs:
       - run: CCF_LIBRARY=$PWD/build/libccf.dylib python -m pytest bindings/python/tests -q
         if: runner.os == 'macOS'
       - name: the second reader decodes the corpus
-        run: python tools/second_reader/check_corpus.py && python tools/second_reader/range_reads.py
+        run: python tools/second_reader/check_corpus.py && python tools/second_reader/range_reads.py && python tools/second_reader/check_containers.py && python tools/second_reader/mutations_container.py
 
   sanitizers:
     runs-on: ubuntu-24.04
@@ -57,9 +57,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: cmake -S core -B build -G Ninja -DCMAKE_CXX_COMPILER=clang++ -DCMAKE_C_COMPILER=clang -DCCF_FUZZ=ON -DCCF_TESTS=OFF
-      - run: cmake --build build --target fuzz_open fuzz_schema fuzz_encode fuzz_frames
+      - run: cmake --build build --target fuzz_open fuzz_container fuzz_schema fuzz_encode fuzz_frames
       - run: |
-          for target in open schema encode frames; do
+          for target in open container schema encode frames; do
             [ -d core/fuzz/regressions/$target ] || continue
             build/fuzz/fuzz_$target core/fuzz/regressions/$target/*
             for isa in baseline v3 v4; do CCF_ISA=$isa build/fuzz/fuzz_$target core/fuzz/regressions/$target/*; done

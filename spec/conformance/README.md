@@ -38,3 +38,23 @@ Each case is `NAME.ccf` and `NAME.json`. The sidecar states what a correct reade
 | `tans-anchored` | `planes`, `tans.size-class` | modelled coding of anchored steps |
 
 The `tans` cases are decoded with [tans.md](../tans.md); their `planes` columns are decodable without it.
+
+## Containers
+
+`container/NAME.ccfc` with `NAME.json` are containers ([container.md](../container.md)), written by
+`tools/corpus/make_containers.py` and checked by `tools/second_reader/check_containers.py`. Every segment is one of the
+files above copied unchanged, so a reader checks a segment by comparing bytes with that file. The sidecar lists the slots
+that are not empty (`state` `filled` with its `file`, or `absent`), and whether verification must pass with the report it
+must give (`filled`, `dead`, `dead_bytes`, `tail_bytes`).
+
+| Case | What it covers |
+| --- | --- |
+| `basic` | six slots, four filled, two empty; a segment whose length is not a multiple of 8 is followed by zero padding |
+| `dead` | a slot put twice: the replaced segment stays, dead, and is not read |
+| `unfinished` | an append that did not finish after the last segment: it is a tail, not an error |
+| `absent` | the file ends inside the last segment: its slot is absent for the reader, and verification refuses |
+| `wide` | 300 slots: the segments start after a longer table |
+
+The malformed containers are not files: their list, with what each must give, is `CASES` in
+`tools/second_reader/mutations_container.py`, which the second reader and the library both run.
+

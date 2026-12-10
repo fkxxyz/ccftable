@@ -1,0 +1,30 @@
+{
+ "note": "an append that did not finish: five zero bytes and the first 100 bytes of a file after the last segment",
+ "slot_count": 6,
+ "bytes": 13438,
+ "slots": {
+  "0": {
+   "state": "filled",
+   "file": "bars-contiguous"
+  },
+  "1": {
+   "state": "filled",
+   "file": "bars-chunks"
+  },
+  "3": {
+   "state": "filled",
+   "file": "metadata"
+  },
+  "5": {
+   "state": "filled",
+   "file": "tans-rank"
+  }
+ },
+ "verify": "ok",
+ "report": {
+  "filled": 4,
+  "dead": 0,
+  "dead_bytes": 0,
+  "tail_bytes": 105
+ }
+}

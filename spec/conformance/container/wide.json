@@ -1,0 +1,22 @@
+{
+ "note": "300 slots, two filled: the segments start after a table of 4800 bytes",
+ "slot_count": 300,
+ "bytes": 5669,
+ "slots": {
+  "0": {
+   "state": "filled",
+   "file": "empty"
+  },
+  "299": {
+   "state": "filled",
+   "file": "no-index"
+  }
+ },
+ "verify": "ok",
+ "report": {
+  "filled": 2,
+  "dead": 0,
+  "dead_bytes": 0,
+  "tail_bytes": 0
+ }
+}

@@ -10,7 +10,7 @@ Dependencies point one way: `spec/` ← `core/` ← `bindings/` (Python first). 
 | Layer | Owns | Knows nothing of |
 | --- | --- | --- |
 | `spec/` | the bytes, the vocabulary's meaning, the conformance corpus | any implementation |
-| `core/` (`libccf`, C++20, C ABI) | the whole format: header, section, index, read planning, encoding with its read-back check, validation of untrusted input | Python, numpy, any application concept (bar, vendor, millisecond, coverage) |
+| `core/` (`libccf`, C++20, C ABI) | the whole format: header, section, index, read planning, encoding with its read-back check, the head, slots and walk of a container, validation of untrusted input | Python, numpy, any application concept (bar, vendor, millisecond, coverage) |
 | `bindings/python` | marshalling arrays, the typed Python surface, presets, CLI | any word: it reads the vocabulary from the core |
 | the application | its declarations, its metadata keys, its paths | any byte |
 
@@ -18,10 +18,12 @@ Dependencies point one way: `spec/` ← `core/` ← `bindings/` (Python first). 
 
 ```
 core/include/ccf.h        the only public header: a C subset that cffi can parse
-core/src/layout/          header, index, section, metadata, CRC, every check of untrusted input
+core/src/layout/          the layout of one file: header, index, section, metadata, CRC, every check of untrusted input
+core/src/container/       a container of many files: head and slots, the walk of its segments, the writer's plan (bytes only)
 core/src/schema/          the vocabulary table, wire and JSON forms of a schema, combination rules
 core/src/codec/           value, predict (anchor, book), code (planes, tans), features, frames, the model
-core/src/engine/          open (the layers' joint checks), range selection, batched parallel read, verify, encode
+core/src/engine/          open (the layers' joint checks), range selection, batched parallel read, verify, encode,
+                          the verification of a container and the plan of a put (a segment is read as a file)
 core/src/api.cpp          extern "C" wrappers only
 core/third_party/zstd/    a pinned zstd release (1.6.0), BSD licensed, built into the library
 ```
@@ -49,15 +51,25 @@ one kernel, one sentence in the spec and one generated conformance file; it edit
 
 ### Public ABI
 
-Eighteen functions over fixed structures that never grow with a word (`core/include/ccf.h` is the contract):
+Twenty-three functions over fixed structures that never grow with a word (`core/include/ccf.h` is the contract):
 
 ```
 ccf_abi_version  ccf_last_error  ccf_isa  ccf_free
 ccf_vocabulary  ccf_schema_normalize  ccf_encode
 ccf_open  ccf_close  ccf_file_info  ccf_file_column  ccf_file_schema  ccf_file_metadata_count  ccf_file_metadata
 ccf_file_index_range  ccf_range_rows  ccf_read  ccf_verify
+ccf_container_create  ccf_container_slots  ccf_container_slot  ccf_container_verify  ccf_container_plan_put
 ```
 
+`ccf_abi_version` is 2: it counts the functions, and a package needs the version it was written for. The five
+container functions take the bytes of a whole container (a mapping the caller keeps alive) and are stateless, so a
+container has no handle: `ccf_container_slot` says empty, filled or absent for one slot and gives the segment's offset and
+length, which the caller opens with `ccf_open` on the bytes there, so a segment is read in place without a copy.
+`ccf_container_verify` is the walk and every live segment decoded. The library never writes a file:
+`ccf_container_plan_put` checks the segment and the container and says where to cut, where the segment goes and the 16
+bytes of the slot, and the binding writes them in the order of the spec's "Writing" (the core keeps no POSIX call, and the
+protocol is stated once, here, not in each binding). A slot's checksum that differs is read once more before the slot is
+refused, because a writer may be writing it.
 Every function returns a status (0 or a count; negative is one of the three error classes of the spec, a wrong call, or
 an internal failure) and `ccf_last_error` gives the calling thread's message. `ccf_open` parses and checks without
 decompressing a frame and does not copy: the caller keeps the bytes alive. A handle is immutable, so any number of
@@ -105,11 +117,15 @@ f.close()                                  # or `with ccftable.open(path) as f:`
 ccftable.read_many([Request(f, columns, start, stop, stored, out), ...])     # one pool for many files; the result's
                                            # `.chunks` is the number of chunks decoded
 ccftable.write(path, schema, table, chunk_rows=0, metadata=None)  # atomic; dumps(...) returns the bytes
+ccftable.create_container(path, slots)     # atomic; the slots are empty
+c = ccftable.open_container(path)          # mmap: slots, nbytes, state(k), segment(k), open(k), filled(), verify(), close()
+c.open(k)                                  # a File over the segment's bytes in the mapping, or None when the slot is empty
+ccftable.put_segment(path, k, data)        # cut an unfinished append, append, fsync, write the slot, fsync; one writer
 ccftable.words.value.int(bytes=8, grid="block") ...        # generated from the vocabulary at import
 ccftable.presets.ohlcv(interval=...)   ccftable.presets.trades(price_grid=...)
 ccftable.infer(table, index=None)          # a schema that stores the table exactly, byte planes only
 ccftable.isa()                             # the instruction set the decode loops run on, see Build
-python -m ccftable info | verify | export | pack
+python -m ccftable info | verify | export | pack     # info and verify also take a container
 ```
 
 - `out=` takes a structured numpy array, each wanted column going to the field of its name whatever the field's offset,
@@ -117,6 +133,9 @@ python -m ccftable info | verify | export | pack
   say). Without `out` a column is a contiguous array of its own.
 - An `int` word reads as `float64` (stored over 10^grid) and `stored=True` reads the stored integers; `ordinal` and
   `instant` read as `int64`. A table written from integer arrays holds stored integers, from `float64` arrays values.
+- A container is read as it was when it was opened: a segment put since is `absent` (`segment` and `open` give None)
+  until it is opened again, and `verify` of a container opened by path looks once more at the file when it refuses and the
+  length changed. `put_segment` refuses a segment that is not a file and a container damaged outside the slot it writes.
 - Errors: `CcfError` (a `ValueError`) with `FormatError`, `SchemaError`, `DataError` (the classes of `spec/format.md`) and `ArgumentError`.
 - Reads release the GIL. `workers=None` means the number of cores, at most 8.
 - A preset's output never changes within a major version; a new variant is a new function. `trades` is 8% smaller than
@@ -132,14 +151,14 @@ python -m ccftable info | verify | export | pack
 
 ```
 README.md  AGENTS.md  LICENSE(Apache-2.0)
-spec/            format.md declaration.md tans.md vocabulary.md(generated) conformance/
+spec/            format.md declaration.md tans.md container.md vocabulary.md(generated) conformance/ (container/)
 core/            see above, with core/tests
 pyproject.toml   the package (scikit-build-core builds `core/` into it)
 bindings/python/ src/ccftable/  tests/
 bench/           the comparison with other codecs on public bars and trades (`compare_codecs.py`, `binance_klines.py`,
                  `binance_trades.py`, `table.py`, `results/`)
                  and `infer_vs_planes.py`
-tools/           the corpus generator, the second reader, the vocabulary reference and the fuzz seeds
+tools/           the corpus generators, the second reader (files and containers), the vocabulary reference and the fuzz seeds
 docs/            design.md  roadmap.md
 ```
 
@@ -160,7 +179,7 @@ docs/            design.md  roadmap.md
   and gives the same bits, and every test, the sanitizers and the fuzz targets run in every mode (gates 4 and 5). A build
   that already targets v3 or newer (`CCF_MARCH=native`) has fewer copies. The measured gain is 6 to 10% on real files
   against the baseline, with its inputs recorded in the application's evidence ([roadmap.md](roadmap.md)).
-- The library is linked statically against libstdc++ and exports only the eighteen `ccf_` functions (a version script),
+- The library is linked statically against libstdc++ and exports only the twenty-three `ccf_` functions (a version script),
   so the wheel depends on libc alone and cannot clash with the application's zstd.
 - Tier 1 (tested, wheels): manylinux x86_64, manylinux aarch64, macOS arm64. Tier 2 (built and tested, not blocking): Windows
   x64 with MSVC, whose constructs (`always_inline`, the export attribute, GCC pragmas) sit behind macros in
@@ -177,9 +196,14 @@ docs/            design.md  roadmap.md
    every column's values. Frozen: files are appended, never regenerated. Shipped in the source distribution for other
    implementations. `tools/second_reader/` is a Python decoder written from the spec alone: it decodes the corpus, and
    its scripts mutate files and check each is refused as the spec says; it is the spec's executable twin and the seed of
-   the negative corpus.
+   the negative corpus. The containers of the corpus (`spec/conformance/container/`) hold corpus files unchanged, so a
+   segment is checked by comparing bytes.
 2. **Vocabulary-derived round trip**: every word, every parameter edge, every legal combination.
-3. **Negative corpus**: every malformed file is refused with its error class and never crashes.
+3. **Negative corpus**: every malformed file is refused with its error class and never crashes. For containers the list
+   is `CASES` of `tools/second_reader/mutations_container.py` (malformed heads, slots, walks and writes, each with what
+   a reader or a writer must do): the second reader and the library (`test_container.py`) run the same list, and
+   `container_test` adds the sweeps no list holds, under the sanitizers: every bit of the head and the slots flipped,
+   every length the file could be cut to, every damaged byte of the segments.
 4. **Sanitizers**: AddressSanitizer with UBSan (gcc) and ThreadSanitizer (clang) over every C++ test (`-DCCF_SANITIZE=`),
    each with `CCF_ISA` at `baseline`, `v3` and `v4`.
    `engine_test` reads every corpus file at several worker counts, in a batch, in windows and from eight threads at
@@ -189,7 +213,8 @@ docs/            design.md  roadmap.md
    range; its mutator repairs the checksum and the lengths three times in four, or nothing behind them would run),
    `fuzz_frames` (any bytes as the body of one frame, wrapped in a valid zstd frame and put in place of a chunk of a corpus
    file, so every coder meets hostile input), `fuzz_schema` (any text: refused, or normalises to a fixed point), `fuzz_encode` (a schema and a table: refused,
-   or written, read back and opened). A call may refuse; it may not crash, run out of memory, or return the internal
+   or written, read back and opened), `fuzz_container` (any bytes as a container: every slot read, each segment opened and
+   verified, the container verified, a put planned; its mutator repairs the header and slot checksums three times in four). A call may refuse; it may not crash, run out of memory, or return the internal
    status. Each target runs in every `CCF_ISA` mode. Seeds come from gate 1 (`tools/fuzz_seeds.py`), nightly runs are in `.github/workflows/fuzz.yml`, and every
    input that ever broke a target is kept in `core/fuzz/regressions/` and replayed by every CI run.
 6. **Size and speed budget** on `bench/`: no release is larger or slower than the one before beyond declared noise.
@@ -209,6 +234,8 @@ docs/            design.md  roadmap.md
 | Schema as JSON | A struct array (each binding builds nested pointers); a Python writer of declaration bytes (a second parser) | none |
 | Core owns the format | Python owning planning and framing (a second implementation of the format per binding) | none |
 | Whole-table encode | Streaming append: the model needs every row | a user who needs streaming |
+| A container's writer is a plan the binding carries out | The core writing the file (POSIX calls in a core that has none, and the protocol re-stated in each binding) | a second binding with its own file I/O that would restate the order |
+| `container` means many files in one; one file's layout is `layout` | Two meanings of one word in the spec and the code | none |
 | Presets live in the package | An application-owned copy per user | presets need frequent change |
 | Version 1 readable forever from the first release | A draft version: files from it cannot be told apart later | none |
 | Two hot loops compiled again for newer CPUs and chosen at load | A wheel per CPU level; a source build for speed; copies of every decode function (no measurable gain beyond the two loops) | a function that profiles as hot |

@@ -3,14 +3,7 @@
 **Status: remaining work of the design in [design.md](design.md).** Each step names what closes it. Delete a step when it
 is closed and this file when none is left.
 
-1. **The container ([spec/container.md](../spec/container.md)).** An archive of many small tables is read at a disk's
-   seek rate, not its sequential rate, so the spec states a file that holds many CCF files unchanged, in numbered slots.
-   Closed by: the core parses and builds the header and slots (a few `ccf_container_*` functions beside the
-   eighteen of `ccf.h`, which the ABI version then counts), the Python package creates a container, opens a segment as a `File`, puts a segment in a slot and verifies
-   a container (the walk and the slot rules), the conformance corpus gains container files and the negative corpus their
-   mutations, the second reader reads them, a fuzz target opens any bytes as a container, and a release carries it.
-
-2. **The comparison beyond one crypto instrument.** `bench/` compares bars and aggregate trades against Pcodec, Parquet,
+1. **The comparison beyond one crypto instrument.** `bench/` compares bars and aggregate trades against Pcodec, Parquet,
    DuckDB, zstd and others (README). Lastra, and a series on a coarser grid (a stock or a currency pair), are not in it.
    Closed by their results in `bench/results/` and a line each in the README.
 
@@ -30,4 +23,9 @@ is closed and this file when none is left.
   `fuzz_encode` (15 minutes each, on 2 to 8 workers) and 2 million more over the AVX2 and AVX-512 copies of the decode
   loops, with the sanitizers and TSan over every test in every `CCF_ISA` mode; nothing was found. The coders see hostile
   bytes only through `fuzz_frames` and `engine_test`; the codec's own negative tests port the second reader's mutations.
+- `fuzz_container` has run for 100 seconds locally (about 75,000 executions in two `CCF_ISA` modes, from the corpus containers);
+  the nightly workflow runs it as long as the others. The negative cases and the sweeps of `container_test` are what stand
+  behind it until then.
+- The container's writer has run on Linux only. On Windows a file mapped by a reader cannot be cut by `put_segment`, so a
+  reader there must not hold a mapping while a writer works; no test covers it.
 - Another public format with the same niche exists (Lastra); it is not measured yet.

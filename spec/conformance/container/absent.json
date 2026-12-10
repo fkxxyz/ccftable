@@ -1,0 +1,24 @@
+{
+ "note": "the file ends one byte inside the segment of slot 5, as a reader sees a container a writer is appending to: slot 5 is absent for it, and verification refuses",
+ "slot_count": 6,
+ "bytes": 13332,
+ "slots": {
+  "0": {
+   "state": "filled",
+   "file": "bars-contiguous"
+  },
+  "1": {
+   "state": "filled",
+   "file": "bars-chunks"
+  },
+  "3": {
+   "state": "filled",
+   "file": "metadata"
+  },
+  "5": {
+   "state": "absent"
+  }
+ },
+ "verify": "refused",
+ "report": null
+}

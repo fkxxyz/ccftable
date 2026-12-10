@@ -7,7 +7,7 @@ chunks. A range read decodes only the chunks it touches, a decode splits across 
 bit-exact. It is built for prices, quantities, time stamps and other short-decimal series; any other number is stored
 exactly but gains less. The market data measured takes 8 to 33% of its raw size.
 
-Scope: numeric columns only, no nulls, a whole table encoded in one call. Large archives are many files. A float
+Scope: numeric columns only, no nulls, a whole table encoded in one call. Large archives are many files, or a few containers of them. A float
 column on a decimal grid must hold exactly those decimals (`np.round(x, 2)`, not `x + 0.05`); a write that would alter a
 value is refused, never stored approximately.
 
@@ -117,6 +117,22 @@ assert np.array_equal(part["close"], close[1000:2000])
 Many files at once share one thread pool: `ccftable.read_many([ccftable.Request(f, ["close"], 0, 500) for f in files])`.
 `read(..., out=a_structured_array)` fills a numpy structured array in place, whatever its field order and padding.
 
+An archive of many small tables is read at a disk's seek rate, so a container keeps many files in one, each in a numbered
+slot (an hour, a day, a symbol: the application says what a number stands for). A file is stored in it unchanged, opened
+in place from the mapping, and a writer that dies leaves the container readable. One writer at a time; the format has no lock.
+
+```python
+import numpy as np
+import ccftable
+hour = {"timestamp": 1_700_000_000_000 + 1000 * np.arange(3600, dtype=np.int64), "close": np.round(np.linspace(100, 101, 3600), 2)}
+ccftable.create_container("day.ccfc", 24)                       # 24 empty slots
+ccftable.put_segment("day.ccfc", 7, ccftable.dumps(ccftable.infer(hour), hour))   # the file, put in slot 7
+with ccftable.open_container("day.ccfc") as day:
+    assert day.filled() == [7] and day.open(8) is None          # a slot is a file, or empty
+    assert np.array_equal(day.open(7).read()["close"], hour["close"])
+    print(day.verify())                                         # every slot, the segments and their files
+```
+
 Speed: the decode loops run on the newest instructions the CPU has, chosen when the library loads: AVX2 and BMI2 (CPUs from
 2013), and AVX-512 for the byte-plane pass on CPUs that have AVX512_VBMI2. One wheel is therefore fast everywhere, and
 `ccftable.isa()` says which one runs (`"baseline"`, `"v3"` or `"v4"`). Every one gives the same bits; `CCF_ISA=baseline|v3|v4`
@@ -124,7 +140,7 @@ in the environment caps the choice. On a CPU with them, decoding is 6 to 10% fas
 few percent of a build for that machine (`CCF_MARCH=native pip install git+https://github.com/fkxxyz/ccftable`), which is no longer
 needed for speed.
 
-Command line: `python -m ccftable info FILE`, `verify FILE...`, `export FILE -o out.csv`, `pack in.csv out.ccf`.
+Command line: `python -m ccftable info FILE`, `verify FILE...` (a container too), `export FILE -o out.csv`, `pack in.csv out.ccf`.
 
 Documents: [spec/](spec/) is the format (any implementation can read it; [spec/conformance/](spec/conformance/) is the
 test corpus), [docs/design.md](docs/design.md) explains the design, [docs/roadmap.md](docs/roadmap.md) what remains.
