@@ -155,6 +155,60 @@ CCF_API int32_t ccf_encode(const char *schema_json, int64_t schema_length, const
                    int32_t workers, uint8_t **out, int64_t *out_size);
 CCF_API void ccf_free(void *pointer);
 
+/* Containers (spec/container.md): many CCF files, each in a numbered slot of one file. The functions work on the bytes of the
+ * whole container, which the caller keeps alive (a mapping) while it uses what they return; a segment is opened with
+ * ccf_open on the bytes at the offset a slot gives. The library never writes a file: ccf_container_plan_put says what to
+ * write, and the caller writes it in the order of "Writing" in the spec, under a lock of its own.
+ * A refusal of the container or of a slot is CCF_FORMAT, and its message names the slot. */
+
+/* What reading a slot found. */
+enum {
+    CCF_SLOT_EMPTY = 0,  /* no segment */
+    CCF_SLOT_FILLED = 1, /* a segment inside the bytes given */
+    CCF_SLOT_ABSENT = 2  /* a segment that ends beyond the bytes given: written after the caller looked */
+};
+
+/* What a verification found. */
+typedef struct ccf_container_report {
+    int64_t filled;     /* slots holding a segment, each of which was verified as a file */
+    int64_t dead;       /* segments no slot names: replaced, or never committed */
+    int64_t dead_bytes; /* their bytes */
+    int64_t tail_bytes; /* bytes after the last complete segment: an unfinished append */
+} ccf_container_report;
+
+/* What a writer does to put a segment in a slot: cut the file to `cut` bytes, write zeros up to `offset` and the segment
+ * there, make them durable, then write the 16 bytes `slot` at `slot_at` and make them durable. */
+typedef struct ccf_container_put {
+    uint64_t cut;
+    uint64_t offset;
+    uint64_t slot_at;
+    uint8_t slot[16];
+} ccf_container_put;
+
+/* The head of a new container (the header and `slots` empty slots, 1 to 65,536): returns its size, and writes it to `out`
+ * when `capacity` is at least that. */
+CCF_API int64_t ccf_container_create(int32_t slots, uint8_t *out, int64_t capacity);
+
+/* The number of slots, or a refusal of the container's header. */
+CCF_API int32_t ccf_container_slots(const uint8_t *data, int64_t size);
+
+/* Reads slot `slot`: returns CCF_SLOT_EMPTY, CCF_SLOT_FILLED or CCF_SLOT_ABSENT and, unless empty, sets the segment's
+ * offset and length. A refused slot is CCF_FORMAT and leaves the others readable; a slot number outside the table is
+ * CCF_ARGUMENT. */
+CCF_API int32_t ccf_container_slot(const uint8_t *data, int64_t size, int32_t slot, uint64_t *offset, uint32_t *length);
+
+/* Checks the container as a whole: every slot, the walk of the segments, and every live segment decoded as by ccf_verify
+ * (`workers` as in ccf_read). Returns 0 and fills `report`, or CCF_FORMAT naming the slot (or the class of its segment's
+ * refusal, prefixed by the slot). A caller that gets a refusal reads the length of its file again and, when it changed,
+ * calls this once more on the new bytes. */
+CCF_API int32_t ccf_container_verify(const uint8_t *data, int64_t size, int32_t workers, ccf_container_report *report);
+
+/* Decides how to put `segment` (the bytes of a CCF file) in slot `slot`, without changing anything. `data` is the container
+ * as it is on disk now, under the caller's lock. CCF_FORMAT for a segment that is not a file or a container that is
+ * damaged outside `slot`, CCF_ARGUMENT for a wrong slot or a segment of 0 or 2^32 bytes or more. */
+CCF_API int32_t ccf_container_plan_put(const uint8_t *data, int64_t size, int32_t slot, const uint8_t *segment,
+                                       int64_t segment_size, ccf_container_put *out);
+
 #ifdef __cplusplus
 }
 #endif

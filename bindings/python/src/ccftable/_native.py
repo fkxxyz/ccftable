@@ -43,8 +43,8 @@ ffi = cffi.FFI()
 ffi.cdef(_cdef(_header_text()))
 lib = ffi.dlopen(_library_path())
 
-if lib.ccf_abi_version() != 1:
-    raise ImportError(f"libccf has ABI {lib.ccf_abi_version()}, this package needs 1")
+if lib.ccf_abi_version() != 2:
+    raise ImportError(f"libccf has ABI {lib.ccf_abi_version()}, this package needs 2")
 
 
 class CcfError(ValueError):

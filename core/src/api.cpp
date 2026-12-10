@@ -7,6 +7,7 @@
 #include "ccf.h"
 #include "codec/destination.hpp"
 #include "codec/isa.hpp"
+#include "engine/container.hpp"
 #include "engine/file.hpp"
 #include "schema/schema.hpp"
 
@@ -26,7 +27,7 @@ struct ccf_file
 namespace
 {
 
-constexpr int32_t ABI_VERSION = 1;
+constexpr int32_t ABI_VERSION = 2;
 thread_local std::string last_error;
 
 int32_t status_of(ccf::Kind kind)
@@ -318,6 +319,74 @@ CCF_EXPORT int32_t ccf_encode(const char *schema_json, int64_t schema_length, co
         std::memcpy(copy, bytes.data(), bytes.size());
         *out = static_cast<uint8_t *>(copy);
         *out_size = int64_t(bytes.size());
+        return int64_t(CCF_OK);
+    }));
+}
+
+// A container's bytes: a null pointer and a negative size are a wrong call.
+static void container_bytes(const uint8_t *data, int64_t size)
+{
+    if (data == nullptr || size < 0)
+        bad_call("no container bytes");
+}
+
+CCF_EXPORT int64_t ccf_container_create(int32_t slots, uint8_t *out, int64_t capacity)
+{
+    return guarded([&] {
+        const std::vector<uint8_t> head = ccf::create_container(uint32_t(slots));
+        if (out != nullptr && capacity >= int64_t(head.size()))
+            std::memcpy(out, head.data(), head.size());
+        return int64_t(head.size());
+    });
+}
+
+CCF_EXPORT int32_t ccf_container_slots(const uint8_t *data, int64_t size)
+{
+    return int32_t(guarded([&] {
+        container_bytes(data, size);
+        return int64_t(ccf::parse_container(data, size_t(size)).slot_count);
+    }));
+}
+
+CCF_EXPORT int32_t ccf_container_slot(const uint8_t *data, int64_t size, int32_t slot, uint64_t *offset, uint32_t *length)
+{
+    return int32_t(guarded([&] {
+        container_bytes(data, size);
+        if (offset == nullptr || length == nullptr || slot < 0)
+            bad_call("no output, or a negative slot");
+        const ccf::ContainerSlot s = ccf::read_slot(data, ccf::parse_container(data, size_t(size)), uint32_t(slot));
+        if (!s.filled)
+            return int64_t(CCF_SLOT_EMPTY);
+        *offset = s.offset;
+        *length = s.length;
+        return int64_t(s.beyond(size_t(size)) ? CCF_SLOT_ABSENT : CCF_SLOT_FILLED);
+    }));
+}
+
+CCF_EXPORT int32_t ccf_container_verify(const uint8_t *data, int64_t size, int32_t workers, ccf_container_report *report)
+{
+    return int32_t(guarded([&] {
+        container_bytes(data, size);
+        if (report == nullptr)
+            bad_call("no output");
+        const ccf::ContainerReport found = ccf::verify_container(data, size_t(size), workers);
+        *report = ccf_container_report{found.filled, found.dead, found.dead_bytes, found.tail_bytes};
+        return int64_t(CCF_OK);
+    }));
+}
+
+CCF_EXPORT int32_t ccf_container_plan_put(const uint8_t *data, int64_t size, int32_t slot, const uint8_t *segment,
+                                          int64_t segment_size, ccf_container_put *out)
+{
+    return int32_t(guarded([&] {
+        container_bytes(data, size);
+        if (segment == nullptr || segment_size < 0 || out == nullptr || slot < 0)
+            bad_call("no segment bytes or no output, or a negative slot");
+        const ccf::PutPlan plan = ccf::plan_segment_put(data, size_t(size), uint32_t(slot), segment, size_t(segment_size));
+        out->cut = plan.cut;
+        out->offset = plan.offset;
+        out->slot_at = plan.slot_at;
+        std::memcpy(out->slot, plan.slot, sizeof out->slot);
         return int64_t(CCF_OK);
     }));
 }
