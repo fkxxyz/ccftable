@@ -109,7 +109,8 @@ makes the file durable once, and renames it into place. It refuses what a put re
 would open, one that is empty or has 2^32 bytes or more, a slot outside the table, a container past 2^63 − 1 bytes) before
 the rename, and it names no slot twice. The container appears complete or not at all, and it has no dead segment
 and no tail, so the walk finds exactly the segments the slots name. A container already at the path is replaced; a reader
-that has it open keeps the old file, and reads the new one when it opens the path again.
+that has it open keeps the old file, and reads the new one when it opens the path again (where the platform will not
+replace a file that is open, as Windows will not, the writer fails and the old file is untouched).
 
 A slot written over a filled slot **replaces** its segment: the old bytes stay, dead, until the application rewrites the
 container, and a reader that looked before the commit reads the old segment until it opens the container again. A slot is

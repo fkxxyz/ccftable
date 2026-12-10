@@ -139,7 +139,7 @@ def test_write_container_is_put_one_by_one_with_one_fsync(tmp_path, monkeypatch)
     flushes, fsync = [], os.fsync
     monkeypatch.setattr(os, "fsync", lambda fd: (flushes.append(fd), fsync(fd)))
     ccftable.write_container(whole, 24, [(slot, corpus(name)) for slot, name in SEGMENTS])
-    assert len(flushes) == 2  # the file once, then its directory
+    assert len(flushes) == (2 if os.name == "posix" else 1)  # the file once, then its directory where a directory can be flushed
     monkeypatch.undo()
     ccftable.create_container(one_by_one, 24)
     for slot, name in SEGMENTS:
@@ -175,10 +175,15 @@ def test_write_container_replaces_one(tmp_path):
     ccftable.create_container(path, 3)
     ccftable.put_segment(path, 0, corpus("bars-chunks"))
     ccftable.put_segment(path, 0, corpus("metadata"))  # leaves a dead segment
-    with ccftable.open_container(path) as reader:
-        assert reader.verify().dead == 1
-        ccftable.write_container(path, 3, [(0, bytes(reader.segment(0)))])  # a rewrite that drops the dead bytes
-        assert bytes(reader.segment(0)) == corpus("metadata")  # the reader that has the old file keeps it
+    reader = ccftable.open_container(path)
+    assert reader.verify().dead == 1
+    kept = bytes(reader.segment(0))
+    if os.name == "nt":
+        reader.close()  # Windows does not replace a file that is mapped
+    ccftable.write_container(path, 3, [(0, kept)])  # a rewrite that drops the dead bytes
+    if os.name != "nt":
+        assert bytes(reader.segment(0)) == kept  # the reader that has the old file keeps it
+        reader.close()
     with ccftable.open_container(path) as reader:
         assert reader.verify() == ccftable.ContainerReport(1, 0, 0, 0)
     assert leftovers(tmp_path, "c.ccfc") == []
