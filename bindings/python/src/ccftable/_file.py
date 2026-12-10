@@ -18,6 +18,9 @@ _CTYPE = {np.dtype(name): code for code, name in {**_INTEGER, 9: "f8"}.items()}
 _WORDS = {1: "int", 2: "bits", 3: "instant", 4: "ordinal"}
 _UNITS = {1: "s", 2: "ms", 3: "us", 4: "ns"}
 
+# Where a read puts its rows: one structured array, or contiguous arrays by column name.
+Destination = np.ndarray | Mapping[str, np.ndarray]
+
 
 def _ctype(dtype: np.dtype) -> int:
     dtype = np.dtype(dtype).newbyteorder("=")
@@ -124,7 +127,7 @@ class File:
         stop: int | None = None,
         *,
         stored: bool = False,
-        out: np.ndarray | None = None,
+        out: Destination | None = None,
         workers: int | None = None,
     ):
         """Rows [start, stop) of the named columns (all by default): a dict of arrays, one contiguous array a column.
@@ -161,7 +164,7 @@ class Request:
         start: int = 0,
         stop: int | None = None,
         stored: bool = False,
-        out: np.ndarray | None = None,
+        out: Destination | None = None,
     ):
         self.file, self.columns, self.start, self.stop, self.stored, self.out = (
             file,
